@@ -27,6 +27,7 @@ export function Icon({ name, size = 20 }) {
 }
 
 Icon.propTypes = {
+  size: PropTypes.number,
   name: PropTypes.string,
 };
 
