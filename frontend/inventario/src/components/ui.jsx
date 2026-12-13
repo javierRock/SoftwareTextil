@@ -76,5 +76,6 @@ export function formatDate(value) {
 
 export function valueOf(event, name) {
   const data = new FormData(event.currentTarget);
-  return data.get(name)?.toString().trim() || '';
+  const value = data.get(name);
+  return typeof value === 'string' ? value.trim() : '';
 }
