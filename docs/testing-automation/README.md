@@ -15,8 +15,6 @@ make quality
 
 ## Entregables
 
-- [Captura del tablero Kanban](evidencias/tablero-kanban.png)
-- [Captura del issue y sus responsables](evidencias/issues-responsables.png)
 - [Kanban y tarjetas](kanban.md)
 - [Diagrama de realización de objetivos](diagrama-realizacion-objetivos.md)
 - [Informe de pruebas](informe-pruebas.md)
