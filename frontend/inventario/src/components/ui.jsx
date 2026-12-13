@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 
 export function Icon({ name, size = 20 }) {
@@ -44,6 +45,10 @@ export function State({ loading, error, empty, onRetry, children }) {
   if (empty) return <div className="state-card"><span className="state-mark">Z</span><strong>Aún no hay registros</strong><p>Cuando exista actividad aparecerá organizada aquí.</p></div>;
   return children;
 }
+
+State.propTypes = {
+  empty: PropTypes.bool,
+};
 
 export function Field({ label, hint, children }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
