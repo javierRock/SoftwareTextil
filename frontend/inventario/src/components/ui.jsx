@@ -61,6 +61,7 @@ export function State({ loading, error, empty, onRetry, children }) {
 }
 
 State.propTypes = {
+  onRetry: PropTypes.func,
   empty: PropTypes.bool,
 };
 
