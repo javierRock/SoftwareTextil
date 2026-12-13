@@ -14,6 +14,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [3. Funcionalidades](#funcionalidades)
 - [4. Modelo de dominio](#modelo-dominio)
 - [5. Arquitectura](#arquitectura)
+  - [Módulos y servicios REST](#servicios-rest)
 - [6. Prácticas de desarrollo](#practicas)
 - [7. DDD - Elementos implementados](#ddd-implementacion)
 - [8. Gestión del proyecto con Jira](#gestion)
@@ -308,6 +309,26 @@ frontend/inventario/
 ├── src/{auth,components,hooks,pages,services}
 └── dist/                         # salida de npm run build
 ```
+
+<a id="servicios-rest"></a>
+
+### Módulos y servicios REST
+
+Cada módulo expone su API bajo `/api/` desde su capa `presentation/`. El contrato está
+documentado con OpenAPI 3.0 (drf-spectacular) y se valida en `make django-check`.
+
+| Módulo | Recursos REST | Operaciones |
+| --- | --- | --- |
+| Usuarios | `/api/auth/`, `/api/usuarios/`, `/api/roles/` | 16 |
+| Catálogo | `/api/categorias/`, `/api/tipos-producto/`, `/api/prendas/`, `/api/variantes/` | 25 |
+| Inventario | `/api/stock/`, `/api/movimientos/` | 10 |
+| Ventas | `/api/ventas/carrito/`, `/pedidos/`, `/pagos/`, `/despachos/` | 20 |
+
+- **Swagger UI:** http://127.0.0.1:8000/api/docs/ · **ReDoc:** http://127.0.0.1:8000/api/redoc/
+- **Esquema:** http://127.0.0.1:8000/api/schema/ y su copia versionada en [`docs/api/openapi.yaml`](docs/api/openapi.yaml).
+- **Endpoints por módulo y flujo JWT:** [`docs/api/README.md`](docs/api/README.md).
+- **Autenticación:** JWT Bearer (`djangorestframework-simplejwt`). El login entrega `access` (30 min) y `refresh` (8 h), y `/api/auth/refresh/` renueva el acceso. La sesión en base de datos funciona como lista de revocación.
+- **Pruebas BDD de la API:** 77 escenarios Postman en [`tests/api/postman/`](tests/api/postman/).
 
 <a id="practicas"></a>
 ## 6. Prácticas de desarrollo
