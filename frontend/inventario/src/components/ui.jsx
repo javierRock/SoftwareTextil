@@ -44,6 +44,10 @@ export function Button({ children, variant = 'primary', icon, ...props }) {
   return <button className={`button button--${variant}`} {...props}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></button>;
 }
 
+Button.propTypes = {
+  variant: PropTypes.oneOf(['primary', 'secondary']),
+};
+
 export function Status({ children }) {
   const status = String(children || 'sin estado').toLowerCase();
   return <span className={`status status--${status}`}>{String(children || 'Sin estado').replaceAll('_', ' ')}</span>;
