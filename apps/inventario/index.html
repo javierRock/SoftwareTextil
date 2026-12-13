@@ -596,7 +596,8 @@
     .guide-date { font-size: var(--text-xs); font-family: var(--font-mono); color: var(--text-secondary); text-align: right; }
     .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
     .guide-field { display: flex; flex-direction: column; gap: 4px; }
-    .guide-field label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; }
+    .guide-field label,
+    .guide-field .guide-label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; }
     .guide-field .guide-value {
       font-size: var(--text-sm); color: var(--text-primary);
       border-bottom: 1px solid var(--border-default);
@@ -905,7 +906,7 @@
             <div class="guide-date" id="guideDate">24/05/2026</div>
           </div>
           <div class="guide-grid">
-            <div class="guide-field"><label>Destinatario</label><div class="guide-value" contenteditable="true">Tienda El Sol</div></div>
+            <div class="guide-field"><span class="guide-label">Destinatario</span><div class="guide-value" contenteditable="true">Tienda El Sol</div></div>
             <div class="guide-field"><label>Producto</label><div class="guide-value" id="guideProduct">—</div></div>
             <div class="guide-field"><label>Cantidad</label><div class="guide-value" id="guideQty">—</div></div>
             <div class="guide-field"><label>Motivo</label><div class="guide-value" contenteditable="true">Venta</div></div>
