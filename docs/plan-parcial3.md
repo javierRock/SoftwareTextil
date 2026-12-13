@@ -78,10 +78,10 @@ Reglas para todos:
 - Commits con `Fix #N` y PR a `dev`. Solo se cierra la issue **cuando hay commit**.
 - Actualizar la fila correspondiente en `docs/refactoring/matriz.md` y `docs/refactoring/trazabilidad.md`.
 
-### Fernando Gamma — Despachos + Entrega con Docker (criterio 11)
+### Fernando Antonio Gama Llicahua (`soul0178`) — Despachos + Entrega con Docker (criterio 11)
 **F0. Puesta en marcha (primer día)**
 - [ ] Aceptar la invitación al repo y al Project. Pedirle a Javier (dueño del repo) que lo agregue como colaborador.
-- [ ] `git config user.name "Fernando Gamma"` y `git config user.email <correo de su cuenta GitHub>`. **Sin esto los commits no le cuentan.**
+- [ ] `git config user.name "Fernando Antonio Gama Llicahua"` y `git config user.email <correo de su cuenta GitHub>`.
 - [ ] `make deps`, `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py sembrar_demo`, `uv run python manage.py runserver` (README §10). Contraseña demo: `Zuren2026!`.
 - [ ] Primer commit: agregarse en la tabla del README §1 como responsable de **Despachos** y crear `docs/refactoring/reparto/<usuario-github>.md`.
 
@@ -215,3 +215,23 @@ Si falta tiempo, priorizar (más puntos por menos esfuerzo):
 4. Con la app levantada, `uv run pytest -m funcional` pasa.
 5. Hacer un commit en `dev` y comprobar que Jenkins arranca solo (pollSCM) y que todas las etapas quedan en verde, con JUnit, Sonar, JMeter y ZAP archivados.
 6. GitHub: ninguna issue cerrada sin commit `Fix #N`; Fernando aparece en *Insights → Contributors*; existe el Release `v1.0.0` en `main`.
+
+## 11. Seguimiento en `trabajoFinal`
+
+La rama de integración conserva los cambios de los PR #46 y #72. Catálogo
+conserva tanto la validación común de clasificación como el objeto de datos
+comerciales. La promoción a `dev` y el release se validan en el PR de entrega.
+
+| Responsable | Issues de la entrega |
+| --- | --- |
+| Fernando | [F0–F5: #75–#80](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3Asoul0178+%22Trabajo+Final%22) |
+| Angelo | [A1–A7: #81–#87](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3AAngel-Cs2004+%22Trabajo+Final%22) |
+| Javier | [J1, J3 y J4: #88–#90](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3AjavierRock+%22Trabajo+Final%22) |
+| Lizzy | [L1–L6: #91–#96](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3ALizzy354+%22Trabajo+Final%22) |
+| Carlos | [C1–C3: #97–#99](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3AcarlosGCMP+%22Trabajo+Final%22) |
+| Alejandro | [E1–E5: #100–#104](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3Anovato-intlgnt+%22Trabajo+Final%22) |
+
+La [tabla de smells](rediseno/smells.md), el [contrato OpenAPI](api/openapi.yaml)
+y la [guía de Jenkins](refactoring/pipeline-jenkins.md) documentan la entrega.
+Cada integrante registra sus propios commits. La revisión y los reportes del
+job de Jenkins son la evidencia para mover las tareas a DONE.

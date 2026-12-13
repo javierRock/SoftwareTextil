@@ -38,9 +38,7 @@ class StockVarianteModel(ModeloBase):
             check_no_negativo("cantidad_reservada", "stock_reservada_no_negativa"),
             check_no_negativo("nivel_minimo", "stock_nivel_minimo_no_negativo"),
             models.CheckConstraint(
-                condition=models.Q(
-                    cantidad_reservada__lte=models.F("cantidad_actual")
-                ),
+                condition=models.Q(cantidad_reservada__lte=models.F("cantidad_actual")),
                 name="stock_reservada_no_excede_actual",
             ),
         ]

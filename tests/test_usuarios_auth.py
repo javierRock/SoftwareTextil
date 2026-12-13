@@ -209,6 +209,31 @@ def test_logout_invalida_token_actual(
     assert api_client.get("/api/auth/perfil/").status_code == 401
 
 
+def test_jwt_se_renueva_y_se_revoca_junto_con_la_sesion(api_client, rol_cliente):
+    crear_usuario("carlos", rol_cliente)
+    sesion = login(api_client, "carlos").data
+    refresh_url = "/api/auth/refresh/"
+    renovado = api_client.post(refresh_url, {"refresh": sesion["refresh"]})
+
+    assert renovado.status_code == 200
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {renovado.data['access']}")
+    assert api_client.get("/api/auth/perfil/").status_code == 200
+    assert api_client.post("/api/auth/logout/").status_code == 200
+
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {sesion['access']}")
+    assert api_client.get("/api/auth/perfil/").status_code == 401
+    assert (
+        api_client.post(refresh_url, {"refresh": sesion["refresh"]}).status_code == 401
+    )
+
+
+def test_no_se_puede_renovar_un_jwt_de_acceso(api_client, rol_cliente):
+    crear_usuario("carlos", rol_cliente)
+    access = login(api_client, "carlos").data["access"]
+
+    assert api_client.post("/api/auth/refresh/", {"refresh": access}).status_code == 401
+
+
 def test_cliente_no_puede_administrar_usuarios(
     api_client: APIClient,
     rol_cliente: RolModel,

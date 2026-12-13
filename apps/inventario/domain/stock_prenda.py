@@ -124,9 +124,7 @@ class StockVariante:
                 "El ajuste no puede dejar menos stock del reservado"
             )
         if nueva_cantidad == self.cantidad_actual:
-            raise CantidadInvalidaError(
-                "El ajuste debe modificar la cantidad actual"
-            )
+            raise CantidadInvalidaError("El ajuste debe modificar la cantidad actual")
         diferencia = abs(nueva_cantidad - self.cantidad_actual)
         self.cantidad_actual = nueva_cantidad
         self.ultima_actualizacion = _ahora()

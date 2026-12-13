@@ -302,7 +302,7 @@ class VarianteFabrica:
 
 class PrendaFabrica:
     @staticmethod
-    def crear(
+    def crear(  # noqa: PLR0913, PLR0917 - contrato compartido con los casos de uso.
         nombre: str,
         descripcion: str,
         precio: Dinero,

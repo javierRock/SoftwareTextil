@@ -96,9 +96,7 @@ class ServicioDespachos:
         if pedido is None:
             raise PedidoDespachoNoEncontradoError
         for detalle in sorted(pedido.detalles, key=lambda item: item.variante_id):
-            stock = self.inventario.buscar_por_variante_bloqueada(
-                detalle.variante_id
-            )
+            stock = self.inventario.buscar_por_variante_bloqueada(detalle.variante_id)
             if stock is None:
                 raise StockNoEncontradoError(
                     "No existe stock para una variante del despacho"
@@ -124,9 +122,7 @@ class ServicioDespachos:
     def listar(self) -> list[Despacho]:
         return self.repo_despachos.listar()
 
-    def _obtener(
-        self, despacho_id: str, para_actualizar: bool = False
-    ) -> Despacho:
+    def _obtener(self, despacho_id: str, para_actualizar: bool = False) -> Despacho:
         buscador = (
             self.repo_despachos.buscar_por_id_para_actualizar
             if para_actualizar

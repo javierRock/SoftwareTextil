@@ -132,19 +132,29 @@ def test_variantes_exponen_precio_heredado_stock_y_filtros(cliente_admin) -> Non
     ]
     assert APIClient().get(f"/api/variantes/{inactiva.id}/").status_code == 404
     assert APIClient().get("/api/variantes/inexistente/").status_code == 404
-    assert APIClient().get(
-        "/api/variantes/",
-        {"activa": "valor-invalido"},
-    ).status_code == 400
-    assert APIClient().post(
-        "/api/variantes/",
-        {
-            "prenda_id": str(prenda.id),
-            "sku": "NO-AUTORIZADA",
-            "talla": "XS",
-        },
-        format="json",
-    ).status_code == 401
+    assert (
+        APIClient()
+        .get(
+            "/api/variantes/",
+            {"activa": "valor-invalido"},
+        )
+        .status_code
+        == 400
+    )
+    assert (
+        APIClient()
+        .post(
+            "/api/variantes/",
+            {
+                "prenda_id": str(prenda.id),
+                "sku": "NO-AUTORIZADA",
+                "talla": "XS",
+            },
+            format="json",
+        )
+        .status_code
+        == 401
+    )
 
     admin, _ = cliente_admin
     creada = admin.post(
@@ -161,11 +171,14 @@ def test_variantes_exponen_precio_heredado_stock_y_filtros(cliente_admin) -> Non
     )
     assert creada.status_code == 201
     assert creada.data["precio_efectivo"] == "44.90"
-    assert admin.patch(
-        f"/api/variantes/{creada.data['id']}/",
-        {"activa": False},
-        format="json",
-    ).status_code == 200
+    assert (
+        admin.patch(
+            f"/api/variantes/{creada.data['id']}/",
+            {"activa": False},
+            format="json",
+        ).status_code
+        == 200
+    )
     assert admin.delete(f"/api/variantes/{creada.data['id']}/").status_code == 204
 
 
@@ -173,9 +186,7 @@ def test_variantes_exponen_precio_heredado_stock_y_filtros(cliente_admin) -> Non
 def test_prenda_acepta_imagen_multipart_y_expone_url(cliente_admin, tmp_path) -> None:
     categoria = CategoriaModel.objects.create(nombre="Imagenes")
     admin, _ = cliente_admin
-    gif = base64.b64decode(
-        "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
-    )
+    gif = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
     imagen = SimpleUploadedFile("camisa.gif", gif, content_type="image/gif")
 
     with override_settings(MEDIA_ROOT=tmp_path):

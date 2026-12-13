@@ -22,6 +22,8 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [11. Pruebas y calidad](#calidad)
 - [12. Tecnologías](#tecnologias)
 - [13. Referencias](#referencias)
+- [14. Módulos y servicios REST](#servicios-rest)
+- [15. Integración y entrega continua](#cicd)
 
 <!-- ### Matriz de evidencia para la evaluación
 
@@ -988,6 +990,30 @@ Vite queda en `http://127.0.0.1:5173/` y redirige `/api` y `/media` a Django.
 
 > **Advertencia:** son credenciales públicas de demostración y solo deben usarse en desarrollo. `sembrar_demo --password '<otra-clave>'` permite reemplazarlas; el comando es idempotente.
 
+### Despliegue con Docker
+
+Solo para desarrollo o pruebas locales:
+
+```bash
+cp .env.example .env             # Si todavía no tienes un .env
+export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+docker compose up -d --build --wait web
+curl --retry 15 --retry-connrefused --fail http://127.0.0.1:8083/ -o /dev/null
+docker compose exec -T web python manage.py sembrar_demo
+```
+
+Abre la [SPA](http://127.0.0.1:8083/) o [Swagger UI](http://127.0.0.1:8083/api/docs/).
+Compose espera una base saludable; el contenedor aplica migraciones, recolecta
+los archivos estáticos y arranca Gunicorn. Para detenerlo: `docker compose down`.
+Si el puerto de PostgreSQL está ocupado, usa `DB_PORT=0`; el contenedor web se
+conecta a `db:5432` de todos modos.
+
+Para producción, configura una clave estable y aleatoria, credenciales propias
+de PostgreSQL, el dominio de `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` si aplica y
+`DJANGO_LOCAL_HTTP=0`. Publica la aplicación detrás de un proxy HTTPS que
+establezca `X-Forwarded-Proto` y sirva `/media/` desde el volumen `media`.
+La carga de datos demo es un paso separado de la inicialización.
+
 ### Validación de instalación
 
 ```bash
@@ -1018,7 +1044,9 @@ Los resultados registrados corresponden a la verificación local del 27-07-2026.
 | Lint React | `npm run lint` en `frontend/inventario` | JavaScript, JSX y reglas de hooks | Aprobado (27-07-2026) |
 | Build SPA | `npm run build` en `frontend/inventario` | Compilación de producción Vite | Aprobado (27-07-2026) |
 
-La cobertura con `fail_under = 85` está configurada en `pyproject.toml` **solo para `apps/ventas/pagos`**. No representa una cobertura global del repositorio. El análisis del IDE tampoco debe declararse sin ejecutar y adjuntar evidencia de la versión analizada.
+`make reportes` exige la cobertura global del 85 % de `apps`, `config` y
+`scripts`, incluyendo ramas. `make quality` permite revisar Pagos de manera
+aislada. Ambos resultados deben registrarse con el commit evaluado.
 
 ### Restricción PostgreSQL
 
@@ -1092,3 +1120,63 @@ La suite usa `DJANGO_SETTINGS_MODULE = "config.settings.dev"` y el backend confi
 ---
 
 La trazabilidad completa sigue la cadena **Jira → rama/PR → caso de uso → dominio/servicio → prueba → evidencia documental**.
+
+<a id="servicios-rest"></a>
+## 14. Módulos y servicios REST
+
+[Swagger UI](http://127.0.0.1:8083/api/docs/) · [ReDoc](http://127.0.0.1:8083/api/redoc/) · [OpenAPI versionado](docs/api/openapi.yaml).
+
+| Módulo y propósito | Método y URL | Parámetros principales | Agregado |
+| --- | --- | --- | --- |
+| Usuarios: autenticación y perfiles | `POST /api/auth/login/`, `POST /api/auth/refresh/`, `GET /api/auth/perfil/` | `username`, `password`; `refresh` para renovar | Usuario, Sesión, Rol |
+| Usuarios: administración | `GET, POST /api/usuarios/`, `GET, POST /api/roles/` | `rol_id`, `email`, `username` al crear usuario | Usuario, Rol |
+| Catálogo: consulta y gestión de prendas | `GET, POST /api/prendas/`, `GET /api/variantes/`, `GET /api/categorias/`, `GET /api/tipos-producto/` | `texto`, `categoria_id`, `tipo_producto_id`, `estado`; `prenda_id` y `activa` para variantes | Prenda, Variante, Categoría |
+| Inventario: existencias y movimientos | `GET /api/stock/`, `GET /api/stock/bajo-minimo/`, `POST /api/stock/ingresos/`, `GET /api/movimientos/` | `variante_id`, `cantidad`, `motivo`; `stock_id` para historial | Stock de variante, Movimiento |
+| Ventas: carrito y pedidos | `GET, POST /api/ventas/carritos/`, `POST, DELETE /api/ventas/carritos/{id}/items/`, `GET, POST /api/ventas/pedidos/` | `variante_id`, `cantidad`; `carrito_id` al generar pedido | Carrito, Pedido |
+| Pagos: registrar y aprobar pagos | `GET, POST /api/ventas/pagos/`, `POST /api/ventas/pagos/{id}/aprobar/` | `pedido_id`, `monto`, `metodo`, `referencia`; listado con `pagina` y `tamano` | Pago |
+| Despachos: programar y confirmar entregas | `GET, POST /api/ventas/despachos/`, `POST /api/ventas/despachos/{id}/preparar/`, `POST /api/ventas/despachos/{id}/confirmar/` | `pedido_id`, `direccion_entrega`; `serie`, `numero`, `transportista` | Despacho, Guía de remisión |
+
+El login devuelve `access` (15 minutos), `refresh` (8 horas) y `token` para
+compatibilidad con la SPA y las sesiones previas. Para llamadas autenticadas
+usa `Authorization: Bearer <access>`. Envía `{"refresh": "…"}` al endpoint de
+renovación para obtener otro `access`. Cerrar la sesión invalida tanto los JWT
+asociados como el token de la SPA. Regenera el contrato con `make frontend-build openapi`
+después de instalar las dependencias; `make check` verifica que coincida.
+
+<a id="cicd"></a>
+## 15. Integración y entrega continua
+
+Configura un job Jenkins **Pipeline script from SCM** con ruta `Jenkinsfile`.
+Para validar antes de integrar usa `*/trabajoFinal`; para el job de integración
+usa `*/dev`. Instala los plugins Pipeline declarativo, GitHub, Git, JUnit y
+Credentials Binding. El agente Linux necesita Docker Compose, Git, Make, uv,
+Node 22, Chromium/Chrome con ChromeDriver y SonarScanner. Configura el Secret
+text `sonarqube-softwaretextil` con permisos de análisis. El Sonar local de
+`compose.sonar.yml` escucha en `127.0.0.1:9007`.
+
+| Etapa | Evidencia |
+| --- | --- |
+| Checkout → Tool Check → PostgreSQL → Construcción | Dependencias bloqueadas, SPA y base de pruebas aislada |
+| Pruebas automatizadas → SonarQube y Quality Gate | JUnit, cobertura global Python ≥ 85 %, LCOV y resultado del Gate |
+| Distribución → Docker Build → Docker Deploy | ZIP con SHA-256, imagen etiquetada y SPA disponible en `:8083` |
+| API Tests → Functional Tests | JUnit de las seis colecciones Newman y de los cuatro casos Selenium |
+| Performance → Security | JTL y HTML de JMeter; HTML y JSON del baseline pasivo de ZAP |
+
+El primer build instala los triggers del `Jenkinsfile`. Con Jenkins accesible
+desde GitHub, registra un webhook Push hacia `<URL de Jenkins>/github-webhook/`.
+En local, `pollSCM('H/5 * * * *')` verifica cambios sin exponer Jenkins.
+El job archiva `build/reports/` y elimina sus contenedores y volúmenes de prueba.
+
+Con Compose y los datos demo levantados, puedes repetir la parte funcional:
+
+```bash
+for modulo in usuarios catalogo inventario pedidos pagos despachos; do
+  npx --yes newman@6.2.2 run "tests/api/postman/$modulo.postman_collection.json" \
+    -e tests/api/postman/local.postman_environment.json || exit 1
+done
+BASE_URL=http://127.0.0.1:8083 uv run --locked pytest -m funcional
+```
+
+Más detalles: [configuración de Jenkins](docs/refactoring/pipeline-jenkins.md),
+[plan del parcial](docs/plan-parcial3.md), [matriz de rediseño](docs/rediseno/smells.md)
+y [GitHub Project](https://github.com/users/javierRock/projects/2/views/1).

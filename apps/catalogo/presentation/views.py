@@ -5,6 +5,7 @@ from typing import ClassVar
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Prefetch, Q
 from django.http import Http404
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import SAFE_METHODS, AllowAny
@@ -33,7 +34,8 @@ from apps.catalogo.presentation.serializers import (
     VarianteCatalogoSerializer,
 )
 from apps.compartido.domain.enums import EstadoPrenda
-from apps.usuarios.presentation.permissions import EsAdministrador
+from apps.compartido.presentation.permissions import EsAdministrador
+from apps.compartido.presentation.schema import ID_UUID
 
 
 def _servicio() -> ServicioCatalogo:
@@ -54,9 +56,7 @@ def _es_administrador(request) -> bool:
 class LecturaPublicaEscrituraAdministradorMixin:
     def get_permissions(self):
         clases = (
-            [AllowAny]
-            if self.request.method in SAFE_METHODS
-            else [EsAdministrador]
+            [AllowAny] if self.request.method in SAFE_METHODS else [EsAdministrador]
         )
         return [clase() for clase in clases]
 
@@ -90,6 +90,7 @@ class PrendaViewSet(
             Prefetch("variantes", queryset=variantes),
         )
 
+    @extend_schema(parameters=[BuscarPrendasSerializer])
     def list(self, request, *args, **kwargs):
         parametros = BuscarPrendasSerializer(data=request.query_params)
         parametros.is_valid(raise_exception=True)
@@ -121,6 +122,7 @@ class PrendaViewSet(
         prenda = self.get_queryset().get(id=prenda_dominio.id)
         return Response(self.get_serializer(prenda).data)
 
+    @extend_schema(request=CrearPrendaSerializer, responses={201: PrendaSerializer})
     def create(self, request, *args, **kwargs):
         serializer = CrearPrendaSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -143,9 +145,11 @@ class PrendaViewSet(
             model.save(update_fields=["imagen"])
         return Response(self.get_serializer(model).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=ActualizarPrendaSerializer, responses=PrendaSerializer)
     def update(self, request, pk=None, *args, **kwargs):
         return self._actualizar(request, pk, parcial=False)
 
+    @extend_schema(request=ActualizarPrendaSerializer, responses=PrendaSerializer)
     def partial_update(self, request, pk=None, *args, **kwargs):
         return self._actualizar(request, pk, parcial=True)
 
@@ -175,12 +179,14 @@ class PrendaViewSet(
             model.save(update_fields=["imagen"])
         return Response(self.get_serializer(model).data)
 
+    @extend_schema(request=None, responses=PrendaSerializer)
     @action(detail=True, methods=["post"], url_path="activar")
     def activar(self, request, pk=None):
         prenda = _servicio().activar_prenda(pk)
         model = self.get_queryset().get(id=prenda.id)
         return Response(self.get_serializer(model).data, status=status.HTTP_200_OK)
 
+    @extend_schema(request=None, responses=PrendaSerializer)
     @action(detail=True, methods=["post"], url_path="desactivar")
     def desactivar(self, request, pk=None):
         prenda = _servicio().desactivar_prenda(pk)
@@ -219,6 +225,7 @@ class VarianteViewSet(
             variantes = variantes.filter(activa=activa)
         return variantes.order_by("talla", "color")
 
+    @extend_schema(parameters=[FiltrarVariantesSerializer])
     def list(self, request, *args, **kwargs):
         filtros = FiltrarVariantesSerializer(data=request.query_params)
         filtros.is_valid(raise_exception=True)
@@ -232,11 +239,22 @@ class VarianteViewSet(
             raise Http404 from exc
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=CrearCategoriaSerializer),
+    update=extend_schema(parameters=[ID_UUID], request=ActualizarCategoriaSerializer),
+    partial_update=extend_schema(
+        parameters=[ID_UUID],
+        request=ActualizarCategoriaSerializer,
+    ),
+)
 class CategoriaViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     ManejoErroresCatalogoMixin,
     viewsets.ViewSet,
 ):
+    serializer_class = CategoriaSerializer
+
     def list(self, request):
         categorias = _servicio().listar_categorias()
         return Response(CategoriaSerializer(categorias, many=True).data)
@@ -275,11 +293,26 @@ class CategoriaViewSet(
         return Response(CategoriaSerializer(categoria).data)
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=CrearTipoProductoSerializer),
+    update=extend_schema(
+        parameters=[ID_UUID], request=ActualizarTipoProductoSerializer
+    ),
+    partial_update=extend_schema(
+        parameters=[ID_UUID],
+        request=ActualizarTipoProductoSerializer,
+    ),
+    activar=extend_schema(parameters=[ID_UUID], request=None),
+    desactivar=extend_schema(parameters=[ID_UUID], request=None),
+)
 class TipoProductoViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     ManejoErroresCatalogoMixin,
     viewsets.ViewSet,
 ):
+    serializer_class = TipoProductoSerializer
+
     def list(self, request):
         tipos = _servicio().listar_tipos()
         return Response(TipoProductoSerializer(tipos, many=True).data)

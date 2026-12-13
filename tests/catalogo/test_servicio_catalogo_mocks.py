@@ -10,7 +10,7 @@ from unittest.mock import create_autospec
 
 import pytest
 
-from apps.catalogo.application.services import ServicioCatalogo
+from apps.catalogo.application.services import DatosComercialesPrenda, ServicioCatalogo
 from apps.catalogo.domain.excepciones import RecursoNoEncontradoError, ValidacionError
 from apps.catalogo.domain.prenda import Categoria, PrendaFabrica
 from apps.catalogo.domain.repositorios import RepositorioCatalogo, RepositorioPrenda
@@ -32,10 +32,10 @@ class TestServicioCatalogoConMocks:
             "precio_monto": "39.90",
             "precio_moneda": "PEN",
             "categoria_id": "c-1",
-            "registrado_por": None,
-            "tallas": ["S", "M"],
         } | cambios
-        return self.servicio.crear_prenda(**datos)
+        return self.servicio.crear_prenda(
+            DatosComercialesPrenda(**datos), registrado_por=None, tallas=["S", "M"]
+        )
 
     def test_crear_prenda_valida_categoria_y_guarda(self) -> None:
         prenda = self._crear()
@@ -72,7 +72,8 @@ class TestServicioCatalogoConMocks:
             RecursoNoEncontradoError, match="El tipo de producto no existe"
         ):
             self.servicio.actualizar_prenda(
-                prenda.id, "Polo nuevo", "", "39.90", "PEN", "c-1", "t-x"
+                prenda.id,
+                DatosComercialesPrenda("Polo nuevo", "", "39.90", "PEN", "c-1", "t-x"),
             )
 
         assert prenda.nombre == "Polo"

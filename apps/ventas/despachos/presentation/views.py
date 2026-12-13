@@ -3,16 +3,18 @@
 from typing import ClassVar
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.compartido.domain.errors import DominioError
+from apps.compartido.presentation.permissions import EsAdministrador
+from apps.compartido.presentation.schema import ID_UUID
 from apps.inventario.infrastructure.repositories import (
     DjangoRepositorioInventario,
     DjangoRepositorioMovimiento,
 )
-from apps.usuarios.presentation.permissions import EsAdministrador
 from apps.ventas.despachos.application.services import ServicioDespachos
 from apps.ventas.despachos.infrastructure.repositories import (
     DjangoRepositorioDespacho,
@@ -39,7 +41,15 @@ def _servicio() -> ServicioDespachos:
     )
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=ProgramarDespachoSerializer),
+    preparar=extend_schema(parameters=[ID_UUID], request=None),
+    confirmar=extend_schema(parameters=[ID_UUID], request=ConfirmarDespachoSerializer),
+    cancelar=extend_schema(parameters=[ID_UUID], request=None),
+)
 class DespachoViewSet(viewsets.ViewSet):
+    serializer_class = DespachoSerializer
     permission_classes: ClassVar[list[object]] = [
         EsAdministrador | EsEncargadoInventario
     ]

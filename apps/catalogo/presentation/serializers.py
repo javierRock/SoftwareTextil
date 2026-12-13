@@ -102,18 +102,18 @@ class VarianteCatalogoSerializer(serializers.ModelSerializer):
         return attrs
 
     @staticmethod
-    def get_precio_efectivo(obj):
+    def get_precio_efectivo(obj) -> str:
         monto = obj.precio_monto
         if monto is None:
             monto = obj.prenda.precio_monto
         return f"{monto:.2f}"
 
     @staticmethod
-    def get_moneda(obj):
+    def get_moneda(obj) -> str:
         return obj.precio_moneda or obj.prenda.precio_moneda
 
     @staticmethod
-    def get_stock_disponible(obj):
+    def get_stock_disponible(obj) -> int | None:
         try:
             stock = obj.stock
         except ObjectDoesNotExist:
@@ -153,7 +153,7 @@ class PrendaSerializer(serializers.ModelSerializer):
         read_only_fields: ClassVar[list[str]] = fields
 
     @staticmethod
-    def get_tallas(obj):
+    def get_tallas(obj) -> list[str]:
         return [variante.talla for variante in obj.variantes.all()]
 
 
@@ -211,7 +211,7 @@ class BuscarPrendasSerializer(serializers.Serializer):
 
 class FiltrarVariantesSerializer(serializers.Serializer):
     prenda_id = serializers.UUIDField(required=False)
-    activa = serializers.BooleanField(required=False)
+    activa = serializers.BooleanField(required=False, allow_null=True)
 
     def validate(self, attrs):
         desconocidos = set(self.initial_data) - set(self.fields)

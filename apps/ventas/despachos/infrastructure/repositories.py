@@ -58,16 +58,10 @@ class DjangoRepositorioDespacho(RepositorioDespacho):
         model = self._consulta().filter(id=despacho_id).first()
         return _despacho_from_model(model) if model else None
 
-    def buscar_por_id_para_actualizar(
-        self, despacho_id: str
-    ) -> Despacho | None:
+    def buscar_por_id_para_actualizar(self, despacho_id: str) -> Despacho | None:
         if uuid_valido(despacho_id) is None:
             return None
-        model = (
-            DespachoModel.objects.select_for_update()
-            .filter(id=despacho_id)
-            .first()
-        )
+        model = DespachoModel.objects.select_for_update().filter(id=despacho_id).first()
         return _despacho_from_model(model) if model else None
 
     def buscar_por_pedido(self, pedido_id: str) -> Despacho | None:

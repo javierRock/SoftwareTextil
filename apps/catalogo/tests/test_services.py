@@ -46,8 +46,7 @@ class RepositorioPrendaEnMemoria(RepositorioPrenda):
             )
             and (categoria_id is None or prenda.categoria_id == categoria_id)
             and (
-                tipo_producto_id is None
-                or prenda.tipo_producto_id == tipo_producto_id
+                tipo_producto_id is None or prenda.tipo_producto_id == tipo_producto_id
             )
         ]
 

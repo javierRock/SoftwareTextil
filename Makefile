@@ -12,7 +12,7 @@ export DB_PASSWORD ?= postgres
 export DB_HOST ?= 127.0.0.1
 export DB_PORT ?= 55432
 
-.PHONY: help prerequisites deps db-up db-down db-ready frontend-check frontend frontend-build check django-check test quality reportes frontend-reportes static collect-static invalidate-release package release-zip verify-release release-verify build clean
+.PHONY: help prerequisites deps db-up db-down db-ready frontend-check frontend frontend-build check lint django-check openapi test quality reportes frontend-reportes static collect-static invalidate-release package release-zip verify-release release-verify build clean
 
 help: ## Muestra los objetivos disponibles.
 	@awk 'BEGIN {FS = ":.*## "; printf "Uso: make <objetivo>\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -50,14 +50,24 @@ frontend: frontend-check frontend-build ## Valida el frontend y construye la SPA
 frontend-build: ## Construye la SPA desde las dependencias instaladas.
 	npm --prefix $(FRONTEND_DIR) run build
 
-check: frontend ## Ejecuta análisis estático y checks de Django/migraciones.
+check: frontend lint django-check ## Valida frontend, Python, Django, migraciones y OpenAPI.
+
+lint: ## Verifica el estilo del código Python.
 	uv run --locked ruff check .
-	uv run --locked ruff format --check .
-	$(MAKE) django-check
+	uv run --locked ruff format --check --exclude '*.md' .
 
 django-check: ## Comprueba la configuración y migraciones de Django.
 	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py check
 	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py makemigrations --check --dry-run
+	@schema=$$(mktemp); trap 'rm -f "$$schema"' EXIT; \
+	    DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py spectacular \
+	        --validate --fail-on-warn --file "$$schema"; \
+	    diff -u docs/api/openapi.yaml "$$schema"
+
+openapi: ## Exporta OpenAPI después de construir la SPA.
+	mkdir -p docs/api
+	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py spectacular \
+	    --validate --fail-on-warn --file docs/api/openapi.yaml
 
 test: check db-ready ## Ejecuta la suite Python contra PostgreSQL.
 	uv run --locked pytest

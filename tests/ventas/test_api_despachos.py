@@ -41,9 +41,7 @@ def pedido_pagado(crear_usuario, crear_carrito):
     )
 
 
-def test_despachos_requieren_rol_autorizado(
-    crear_usuario, pedido_pagado
-) -> None:
+def test_despachos_requieren_rol_autorizado(crear_usuario, pedido_pagado) -> None:
     cliente = crear_usuario(nombre="Cliente sin permiso")
     cuerpo = {
         "pedido_id": str(pedido_pagado.id),

@@ -40,10 +40,14 @@ def main():
     save("estado.json", get("system/status"))
     save("analisis.json", get("project_analyses/search", project=key))
     save("quality-gate.json", get("qualitygates/project_status", projectKey=key))
-    save("metricas.json", get(
-        "measures/component", component=key,
-        metricKeys="bugs,vulnerabilities,code_smells,sqale_index,coverage,duplicated_lines_density,ncloc,security_hotspots",
-    ))
+    save(
+        "metricas.json",
+        get(
+            "measures/component",
+            component=key,
+            metricKeys="bugs,vulnerabilities,code_smells,sqale_index,coverage,duplicated_lines_density,ncloc,security_hotspots",
+        ),
+    )
     issues = []
     page = 1
     while True:

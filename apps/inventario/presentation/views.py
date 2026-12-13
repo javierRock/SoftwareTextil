@@ -3,25 +3,18 @@
 from typing import ClassVar
 
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from apps.catalogo.infrastructure.repositories import (
-    DjangoRepositorioCatalogo,
-    DjangoRepositorioPrenda,
-    DjangoRepositorioVariante,
-)
-from apps.inventario.application.reportes import ServicioReporteInventario
+from apps.compartido.presentation.permissions import EsPersonalInventario
+from apps.compartido.presentation.schema import ID_UUID
 from apps.inventario.application.services import ServicioInventario
 from apps.inventario.domain.excepciones import (
     InventarioError,
     UsuarioResponsableRequeridoError,
-)
-from apps.inventario.infrastructure.repositories import (
-    DjangoRepositorioAlertaStock,
-    DjangoRepositorioInventario,
-    DjangoRepositorioMovimiento,
 )
 from apps.inventario.presentation.errores import respuesta_de_error_inventario
 from apps.inventario.presentation.serializers import (
@@ -34,21 +27,8 @@ from apps.inventario.presentation.serializers import (
     StockSerializer,
     VarianteStockBajoMinimoSerializer,
 )
-from apps.usuarios.presentation.permissions import EsPersonalInventario
-
-
-def _servicio() -> ServicioInventario:
-    return ServicioInventario(
-        DjangoRepositorioInventario(),
-        DjangoRepositorioMovimiento(),
-        DjangoRepositorioAlertaStock(),
-        DjangoRepositorioVariante(),
-        DjangoRepositorioCatalogo(),
-    )
-
-
-def _servicio_reporte() -> ServicioReporteInventario:
-    return ServicioReporteInventario(_servicio(), DjangoRepositorioPrenda())
+from config.inventario import construir_inventario as _servicio
+from config.inventario import construir_reporte_inventario as _servicio_reporte
 
 
 def _responsable(request) -> str:
@@ -63,12 +43,21 @@ def _responsable(request) -> str:
     return str(usuario.id)
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=CrearStockSerializer),
+)
 class StockViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list] = [EsPersonalInventario]
+    serializer_class = StockSerializer
 
     def list(self, request):
         return Response(StockSerializer(_servicio().listar_stock(), many=True).data)
 
+    @extend_schema(
+        parameters=[OpenApiParameter("categoria_id", OpenApiTypes.UUID)],
+        responses=CategoriaStockAgrupadaSerializer(many=True),
+    )
     @action(detail=False, methods=["get"], url_path="por-categoria")
     def por_categoria(self, request):
         categoria_id = request.query_params.get("categoria_id") or None
@@ -78,11 +67,22 @@ class StockViewSet(viewsets.ViewSet):
             return respuesta_de_error_inventario(error)
         return Response(CategoriaStockAgrupadaSerializer(resumen, many=True).data)
 
+    @extend_schema(responses=VarianteStockBajoMinimoSerializer(many=True))
     @action(detail=False, methods=["get"], url_path="bajo-minimo")
     def bajo_minimo(self, request):
         alertas = _servicio().listar_stock_bajo_minimo()
         return Response(VarianteStockBajoMinimoSerializer(alertas, many=True).data)
 
+    @extend_schema(
+        parameters=[ReporteInventarioQuerySerializer],
+        responses={
+            (200, "application/pdf"): OpenApiTypes.BINARY,
+            (
+                200,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ): OpenApiTypes.BINARY,
+        },
+    )
     @action(detail=False, methods=["get"], url_path="reporte")
     def reporte(self, request):
         serializer = ReporteInventarioQuerySerializer(data=request.query_params)
@@ -129,6 +129,9 @@ class StockViewSet(viewsets.ViewSet):
             )
         return Response(StockSerializer(stock).data)
 
+    @extend_schema(
+        request=MovimientoStockSerializer, responses={201: MovimientoSerializer}
+    )
     @action(detail=False, methods=["post"], url_path="ingresos")
     def registrar_ingreso(self, request):
         return self._registrar_movimiento(
@@ -137,6 +140,9 @@ class StockViewSet(viewsets.ViewSet):
             self._aplicar_ingreso,
         )
 
+    @extend_schema(
+        request=MovimientoStockSerializer, responses={201: MovimientoSerializer}
+    )
     @action(detail=False, methods=["post"], url_path="salidas")
     def registrar_salida(self, request):
         return self._registrar_movimiento(
@@ -145,6 +151,7 @@ class StockViewSet(viewsets.ViewSet):
             self._aplicar_salida,
         )
 
+    @extend_schema(request=AjusteStockSerializer, responses={201: MovimientoSerializer})
     @action(detail=False, methods=["post"], url_path="ajustes")
     def ajustar(self, request):
         return self._registrar_movimiento(
@@ -198,7 +205,11 @@ class StockViewSet(viewsets.ViewSet):
 
 class MovimientoViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list] = [EsPersonalInventario]
+    serializer_class = MovimientoSerializer
 
+    @extend_schema(
+        parameters=[OpenApiParameter("stock_id", OpenApiTypes.UUID, required=True)]
+    )
     def list(self, request):
         stock_id = request.query_params.get("stock_id")
         if not stock_id:

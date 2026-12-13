@@ -93,8 +93,6 @@ class ServicioCompras:
         return carrito
 
     @staticmethod
-    def _validar_cliente(
-        carrito: CarritoCompras, cliente_id: str | None
-    ) -> None:
+    def _validar_cliente(carrito: CarritoCompras, cliente_id: str | None) -> None:
         if cliente_id is not None and carrito.cliente_id != cliente_id:
             raise CarritoNoPerteneceAClienteError

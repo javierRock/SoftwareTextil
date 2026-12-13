@@ -65,7 +65,12 @@ class TestServicioAutenticacionConMocks:
         sesion = self.repo_sesion.guardar.call_args.args[0]
         assert sesion.token == resultado["token"]
         assert set(resultado) == {
-            "token", "usuario_id", "nombre", "email", "rol", "expira_en"
+            "token",
+            "usuario_id",
+            "nombre",
+            "email",
+            "rol",
+            "expira_en",
         }
         assert resultado["expira_en"] == sesion.fecha_expiracion
         assert resultado["nombre"] == self.usuario.nombre

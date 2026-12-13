@@ -18,9 +18,7 @@ class LectorCarrito(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def buscar_por_id_para_actualizar(
-        self, carrito_id: str
-    ) -> CarritoCompras | None:
+    def buscar_por_id_para_actualizar(self, carrito_id: str) -> CarritoCompras | None:
         raise NotImplementedError
 
 

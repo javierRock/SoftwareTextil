@@ -1,4 +1,4 @@
-"""Permisos DRF para usuarios autenticados por sesion."""
+"""Permisos DRF compartidos por los módulos."""
 
 from rest_framework.permissions import BasePermission
 
