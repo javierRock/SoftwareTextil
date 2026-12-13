@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, SESSION_KEY } from '../services/api';
@@ -76,6 +77,10 @@ export function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+AuthProvider.propTypes = {
+  children: PropTypes.node,
+};
 
 export function useAuth() {
   const context = useContext(AuthContext);
