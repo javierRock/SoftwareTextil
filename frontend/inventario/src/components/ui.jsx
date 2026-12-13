@@ -84,6 +84,10 @@ export function Drawer({ open, title, description, onClose, children }) {
   return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section></div>;
 }
 
+Drawer.propTypes = {
+  onClose: PropTypes.func.isRequired,
+};
+
 export function SubmitMessage({ error, success }) {
   if (!error && !success) return null;
   return <p className={`form-message ${error ? 'form-message--error' : ''}`} role="status">{error || success}</p>;
