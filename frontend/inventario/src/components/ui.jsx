@@ -68,6 +68,10 @@ export function Field({ label, hint, children }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
+Field.propTypes = {
+  hint: PropTypes.string,
+};
+
 export function Drawer({ open, title, description, onClose, children }) {
   useEffect(() => {
     if (!open) return undefined;
