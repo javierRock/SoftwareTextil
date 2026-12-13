@@ -71,6 +71,7 @@ CatalogRow.propTypes = {
   })),
   item: PropTypes.shape({
     nombre: PropTypes.string,
+    estado: PropTypes.string,
     descripcion: PropTypes.string,
     prenda_nombre: PropTypes.string,
     prenda: PropTypes.string,
