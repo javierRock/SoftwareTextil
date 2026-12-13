@@ -73,6 +73,7 @@ CatalogRow.propTypes = {
     categoria_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     categoria_nombre: PropTypes.string,
     nombre: PropTypes.string,
+    activo: PropTypes.bool,
     estado: PropTypes.string,
     descripcion: PropTypes.string,
     prenda_nombre: PropTypes.string,
