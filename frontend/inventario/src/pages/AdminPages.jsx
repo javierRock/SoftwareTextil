@@ -73,6 +73,7 @@ CatalogRow.propTypes = {
     nombre: PropTypes.string,
     descripcion: PropTypes.string,
     prenda_nombre: PropTypes.string,
+    prenda: PropTypes.string,
     activa: PropTypes.bool,
   }).isRequired,
 };
