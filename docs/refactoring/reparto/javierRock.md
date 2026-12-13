@@ -2,6 +2,7 @@
 
 ## Q-10 · Despachos
 
+- Reasignada a [@soul0178](soul0178.md) para el Trabajo Final.
 - Aislar confirmación y descuento de reservas conservando la transacción.
 - Etiqueta `code smell`. Prioridad media. Estimación 3 h.
 - Ubicación `apps/ventas/despachos/application/services.py:88`. Estado **TO-DO**.

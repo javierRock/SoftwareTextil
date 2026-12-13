@@ -1,0 +1,209 @@
+diff --git a/apps/inventario/application/reservas.py b/apps/inventario/application/reservas.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..174c2c2a5de360109eea8222c2af3f54f63aa8b5
+--- /dev/null
++++ b/apps/inventario/application/reservas.py
+@@ -0,0 +1,42 @@
++"""Operaciones de inventario para pedidos con unidades reservadas."""
++
++from collections.abc import Iterable
++from operator import itemgetter
++
++from apps.inventario.domain.excepciones import (
++    StockNoEncontradoError,
++    UsuarioResponsableRequeridoError,
++)
++from apps.inventario.domain.repositorios import (
++    RepositorioInventario,
++    RepositorioMovimientoInventario,
++)
++
++
++def consumir_reservas(
++    cantidades: Iterable[tuple[str, int]],
++    *,
++    inventario: RepositorioInventario,
++    movimientos: RepositorioMovimientoInventario,
++    motivo: str,
++    responsable_id: str | None,
++) -> None:
++    """Descuenta reservas y registra las salidas en la transacción del llamador."""
++    reservas = sorted(cantidades, key=itemgetter(0))
++    if not reservas:
++        return
++    if not responsable_id:
++        raise UsuarioResponsableRequeridoError(
++            "El consumo de reservas requiere un usuario responsable"
++        )
++
++    # Todos los despachos toman los bloqueos de stock en el mismo orden.
++    for variante_id, cantidad in reservas:
++        stock = inventario.buscar_por_variante_bloqueada(variante_id)
++        if stock is None:
++            raise StockNoEncontradoError(
++                "No existe stock para una variante del despacho"
++            )
++        movimiento = stock.despachar_reserva(cantidad, motivo, responsable_id)
++        inventario.guardar(stock)
++        movimientos.guardar(movimiento)
+diff --git a/apps/ventas/despachos/application/services.py b/apps/ventas/despachos/application/services.py
+index d6c5ad249fdbebba92d4104e36d0830f938bfdda..e7d45ba22bce276160135a4379bc28ca0ea4eb16 100644
+--- a/apps/ventas/despachos/application/services.py
++++ b/apps/ventas/despachos/application/services.py
+@@ -6,7 +6,7 @@ from contextlib import AbstractContextManager, nullcontext
+ from django.db import IntegrityError
+
+ from apps.compartido.domain.enums import EstadoPedido
+-from apps.inventario.domain.excepciones import StockNoEncontradoError
++from apps.inventario.application.reservas import consumir_reservas
+ from apps.inventario.domain.repositorios import (
+     RepositorioInventario,
+     RepositorioMovimientoInventario,
+@@ -95,19 +95,13 @@ class ServicioDespachos:
+         pedido = self.repo_pedidos.buscar_por_id_para_actualizar(despacho.pedido_id)
+         if pedido is None:
+             raise PedidoDespachoNoEncontradoError
+-        for detalle in sorted(pedido.detalles, key=lambda item: item.variante_id):
+-            stock = self.inventario.buscar_por_variante_bloqueada(detalle.variante_id)
+-            if stock is None:
+-                raise StockNoEncontradoError(
+-                    "No existe stock para una variante del despacho"
+-                )
+-            movimiento = stock.despachar_reserva(
+-                detalle.cantidad,
+-                f"Despacho del pedido {pedido.id}",
+-                despacho.responsable_id,
+-            )
+-            self.inventario.guardar(stock)
+-            self.movimientos.guardar(movimiento)
++        consumir_reservas(
++            ((detalle.variante_id, detalle.cantidad) for detalle in pedido.detalles),
++            inventario=self.inventario,
++            movimientos=self.movimientos,
++            motivo=f"Despacho del pedido {pedido.id}",
++            responsable_id=despacho.responsable_id,
++        )
+
+     def cancelar(self, despacho_id: str) -> Despacho:
+         with self.unidad_trabajo():
+diff --git a/tests/ventas/test_api_despachos.py b/tests/ventas/test_api_despachos.py
+index ce20c9cedc958a436dc341e5d0b606ac4c77c958..5af21bb2313132354467230b03d7bc2ec0f74c6b 100644
+--- a/tests/ventas/test_api_despachos.py
++++ b/tests/ventas/test_api_despachos.py
+@@ -4,10 +4,16 @@ from decimal import Decimal
+ from types import SimpleNamespace
+
+ import pytest
++from django.utils import timezone
+ from rest_framework.test import APIClient
+
+ from apps.inventario.models import MovimientoInventarioModel, StockVarianteModel
+-from apps.ventas.models import DespachoModel, DetallePedidoModel, PedidoModel
++from apps.ventas.models import (
++    DespachoModel,
++    DetallePedidoModel,
++    GuiaRemisionModel,
++    PedidoModel,
++)
+
+ pytestmark = pytest.mark.django_db
+ URL = "/api/ventas/despachos/"
+@@ -147,11 +153,12 @@ def test_despacho_confirmado_no_puede_cancelarse(encargado, pedido_pagado) -> No
+     assert respuesta.status_code == 409
+
+
+-def test_confirmar_despacho_consume_reserva_y_registra_salida(
++@pytest.fixture
++def despacho_con_reserva(
+     encargado,
+     pedido_pagado,
+     crear_variante,
+-) -> None:
++):
+     variante = crear_variante()
+     stock = StockVarianteModel.objects.create(
+         variante=variante,
+@@ -166,16 +173,24 @@ def test_confirmar_despacho_consume_reserva_y_registra_salida(
+         precio_monto=Decimal("25.00"),
+     )
+     api = api_para(encargado, "Encargado de inventario")
+-    despacho_id = api.post(
++    creado = api.post(
+         URL,
+         {
+             "pedido_id": str(pedido_pagado.id),
+             "direccion_entrega": "Av. Textil 123",
+         },
+         format="json",
+-    ).data["id"]
+-    api.post(f"{URL}{despacho_id}/preparar/", {})
++    )
++    assert creado.status_code == 201
++    despacho_id = creado.data["id"]
++    assert api.post(f"{URL}{despacho_id}/preparar/", {}).status_code == 200
++    return api, despacho_id, stock
++
+
++def test_confirmar_despacho_consume_reserva_y_registra_salida(
++    despacho_con_reserva, encargado
++) -> None:
++    api, despacho_id, stock = despacho_con_reserva
+     respuesta = api.post(
+         f"{URL}{despacho_id}/confirmar/",
+         {"serie": "T002", "numero": "1"},
+@@ -190,3 +205,55 @@ def test_confirmar_despacho_consume_reserva_y_registra_salida(
+     assert movimiento.tipo == "salida"
+     assert movimiento.cantidad == 2
+     assert movimiento.registrado_por_id == encargado.id
++
++
++def test_guia_duplicada_revierte_el_descuento_y_permite_reintentar(
++    despacho_con_reserva, crear_pedido
++) -> None:
++    api, despacho_id, stock = despacho_con_reserva
++    otro_pedido = crear_pedido()
++    otro_pedido.estado = "pagado"
++    otro_pedido.save(update_fields=["estado"])
++    otro_despacho = DespachoModel.objects.create(
++        pedido=otro_pedido,
++        direccion_entrega="Av. Textil 456",
++        estado="confirmado",
++        fecha_confirmacion=timezone.now(),
++    )
++    GuiaRemisionModel.objects.create(despacho=otro_despacho, serie="T003", numero="1")
++
++    endpoint = f"{URL}{despacho_id}/confirmar/"
++    respuesta = api.post(endpoint, {"serie": "T003", "numero": "1"}, format="json")
++
++    assert respuesta.status_code == 409
++    stock.refresh_from_db()
++    assert (stock.cantidad_actual, stock.cantidad_reservada) == (10, 2)
++    assert not MovimientoInventarioModel.objects.filter(stock=stock).exists()
++    assert DespachoModel.objects.get(pk=despacho_id).estado == "preparado"
++    assert not GuiaRemisionModel.objects.filter(despacho_id=despacho_id).exists()
++
++    reintento = api.post(endpoint, {"serie": "T003", "numero": "2"}, format="json")
++    assert reintento.status_code == 200
++    stock.refresh_from_db()
++    assert (stock.cantidad_actual, stock.cantidad_reservada) == (8, 0)
++    assert MovimientoInventarioModel.objects.filter(stock=stock).count() == 1
++
++
++def test_despacho_sin_responsable_requiere_prepararlo_de_nuevo(
++    despacho_con_reserva,
++) -> None:
++    api, despacho_id, stock = despacho_con_reserva
++    # Un usuario eliminado deja el despacho preparado, pero sin responsable.
++    DespachoModel.objects.filter(pk=despacho_id).update(responsable=None)
++    endpoint = f"{URL}{despacho_id}/confirmar/"
++    guia = {"serie": "T004", "numero": "1"}
++
++    respuesta = api.post(endpoint, guia, format="json")
++
++    assert respuesta.status_code == 400
++    stock.refresh_from_db()
++    assert (stock.cantidad_actual, stock.cantidad_reservada) == (10, 2)
++    assert not MovimientoInventarioModel.objects.filter(stock=stock).exists()
++    assert not GuiaRemisionModel.objects.filter(despacho_id=despacho_id).exists()
++    assert api.post(f"{URL}{despacho_id}/preparar/", {}).status_code == 200
++    assert api.post(endpoint, guia, format="json").status_code == 200
