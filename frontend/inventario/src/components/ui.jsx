@@ -20,7 +20,7 @@ export function Icon({ name, size = 20 }) {
     arrow: <path d="m9 18 6-6-6-6"/>,
     download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>,
     alert: <><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5M12 18h.01"/></>,
-    logout: <><path d="M10 17l5-5-5-5M15 12H3M15 4h5v16h-5"/></>,
+    logout: <path d="M10 17l5-5-5-5M15 12H3M15 4h5v16h-5"/>,
     home: <><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></>,
   };
   return <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.box}</svg>;
