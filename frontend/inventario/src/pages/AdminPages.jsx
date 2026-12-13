@@ -44,7 +44,8 @@ export function CatalogAdminPage() {
       try { await current.api.update(item.id, { activa: !item.activa }); resource.reload(); } catch (error) { setMessage({ error: error.message, success: '' }); }
       return;
     }
-    const action = ['activa', 'activo'].includes(item.estado || (item.activo ? 'activo' : '')) ? 'desactivar' : 'activar';
+    const currentState = item.estado || (item.activo ? 'activo' : '');
+    const action = ['activa', 'activo'].includes(currentState) ? 'desactivar' : 'activar';
     try { await current.api.action(item.id, action); resource.reload(); } catch (error) { setMessage({ error: error.message, success: '' }); }
   }
   async function removeVariant(item) {
