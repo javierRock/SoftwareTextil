@@ -36,6 +36,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
 }
 
 PageHeader.propTypes = {
+  description: PropTypes.string,
   actions: PropTypes.node,
   eyebrow: PropTypes.string,
 };
