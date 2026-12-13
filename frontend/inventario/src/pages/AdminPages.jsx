@@ -66,6 +66,7 @@ CatalogRow.propTypes = {
   item: PropTypes.shape({
     nombre: PropTypes.string,
     descripcion: PropTypes.string,
+    prenda_nombre: PropTypes.string,
   }).isRequired,
 };
 
