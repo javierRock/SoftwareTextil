@@ -11,7 +11,7 @@ export function Icon({ name, size = 20 }) {
     card: <><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></>,
     shirt: <path d="m8 3 4 2 4-2 5 3-3 5-2-1v11H8V10l-2 1-3-5 5-3Z"/>,
     chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>,
-    arrows: <><path d="M7 7h11l-3-3M17 17H6l3 3M18 7l3 3-3 3M6 17l-3-3 3-3"/></>,
+    arrows: <path d="M7 7h11l-3-3M17 17H6l3 3M18 7l3 3-3 3M6 17l-3-3 3-3"/>,
     user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
     menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
