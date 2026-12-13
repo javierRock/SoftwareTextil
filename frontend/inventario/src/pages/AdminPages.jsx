@@ -64,10 +64,17 @@ function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
 }
 
 CatalogRow.propTypes = {
+  tab: PropTypes.string.isRequired,
+  garments: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string,
+    nombre: PropTypes.string,
+  })),
   item: PropTypes.shape({
     nombre: PropTypes.string,
     descripcion: PropTypes.string,
     prenda_nombre: PropTypes.string,
+    prenda: PropTypes.string,
+    activa: PropTypes.bool,
   }).isRequired,
 };
 

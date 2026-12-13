@@ -25,6 +25,7 @@ function Protected({ roles, children }) {
 }
 
 Protected.propTypes = {
+  children: PropTypes.node,
   roles: PropTypes.arrayOf(PropTypes.string),
 };
 

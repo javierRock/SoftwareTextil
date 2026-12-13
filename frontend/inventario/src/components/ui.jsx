@@ -36,6 +36,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
 }
 
 PageHeader.propTypes = {
+  description: PropTypes.string,
   actions: PropTypes.node,
   eyebrow: PropTypes.string,
 };
@@ -45,6 +46,7 @@ export function Button({ children, variant = 'primary', icon, ...props }) {
 }
 
 Button.propTypes = {
+  children: PropTypes.node,
   variant: PropTypes.oneOf(['primary', 'secondary']),
 };
 
@@ -70,6 +72,7 @@ export function Field({ label, hint, children }) {
 }
 
 Field.propTypes = {
+  label: PropTypes.string,
   hint: PropTypes.string,
 };
 
