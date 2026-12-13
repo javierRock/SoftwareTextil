@@ -127,7 +127,7 @@ export function StockOperationsPage() {
                 .map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.talla} · {item.color}</option>)}
             </select>
           </Field>
-          <Field label={isInitial ? 'Stock inicial' : drawer === 'ajustes' ? 'Nueva cantidad' : 'Cantidad'}>
+          <Field label={isInitial ? 'Stock inicial' : QUANTITY_LABELS[drawer] || 'Cantidad'}>
             <input name="cantidad" type="number" min={isInitial || drawer === 'ajustes' ? '0' : '1'} required />
           </Field>
           {isInitial ? (
