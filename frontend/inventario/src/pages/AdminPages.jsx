@@ -75,6 +75,7 @@ CatalogRow.propTypes = {
     estado: PropTypes.string,
     descripcion: PropTypes.string,
     prenda_nombre: PropTypes.string,
+    prenda_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     prenda: PropTypes.string,
     activa: PropTypes.bool,
   }).isRequired,
