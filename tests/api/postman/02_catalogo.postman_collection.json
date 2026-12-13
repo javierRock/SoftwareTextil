@@ -1,0 +1,963 @@
+{
+  "info": {
+    "_postman_id": "4ecc0fec-1e8a-59d5-86ac-147b195ebaa7",
+    "name": "SoftwareTextil - Catálogo",
+    "description": "Módulo de catálogo: categorías, tipos de producto, prendas y variantes (apps/catalogo).\n\nResponsable: Huayhua Perez, Lizzy Arlette\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Categorías",
+      "description": "Controlador: CategoriaViewSet (/api/categorias/)",
+      "item": [
+        {
+          "name": "Consultar categorías sin autenticación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar categorías sin autenticación",
+                  "// GIVEN que soy un visitante anónimo"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un visitante anónimo",
+                  "// WHEN envío GET /api/categorias/",
+                  "// THEN el sistema responde HTTP 200 con la lista de categorías",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna al menos una categoría con id y nombre\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(json[0]).to.include.keys('id', 'nombre');",
+                  "    pm.collectionVariables.set('categoria_id', json[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/categorias/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar categorías sin autenticación\n\n- **Dado (Given):** que soy un visitante anónimo\n- **Cuando (When):** envío GET /api/categorias/\n- **Entonces (Then):** el sistema responde HTTP 200 con la lista de categorías\n\nRol: Anónimo"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear categoría como administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Crear categoría como administrador",
+                  "// GIVEN que soy administrador y tengo un nombre de categoría nuevo",
+                  "// GIVEN: un nombre de categoría único",
+                  "pm.collectionVariables.set('categoria_nombre', 'Categoria BDD ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y tengo un nombre de categoría nuevo",
+                  "// WHEN envío POST /api/categorias/ con {nombre, descripcion}",
+                  "// THEN el sistema responde HTTP 201 con la categoría creada",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y la categoría se crea con el nombre enviado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.nombre).to.eql(pm.collectionVariables.get('categoria_nombre'));",
+                  "    pm.expect(json.id).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/categorias/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Crear categoría como administrador\n\n- **Dado (Given):** que soy administrador y tengo un nombre de categoría nuevo\n- **Cuando (When):** envío POST /api/categorias/ con {nombre, descripcion}\n- **Entonces (Then):** el sistema responde HTTP 201 con la categoría creada\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{categoria_nombre}}\",\n  \"descripcion\": \"Creada desde Postman (BDD)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un cliente cree categorías",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente cree categorías",
+                  "// GIVEN que soy un cliente autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado",
+                  "// WHEN envío POST /api/categorias/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/categorias/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente cree categorías\n\n- **Dado (Given):** que soy un cliente autenticado\n- **Cuando (When):** envío POST /api/categorias/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"No permitida\",\n  \"descripcion\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Tipos de producto",
+      "description": "Controlador: TipoProductoViewSet (/api/tipos-producto/)",
+      "item": [
+        {
+          "name": "Crear tipo de producto con atributos base",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Crear tipo de producto con atributos base",
+                  "// GIVEN que soy administrador",
+                  "pm.collectionVariables.set('tipo_nombre', 'Tipo BDD ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador",
+                  "// WHEN envío POST /api/tipos-producto/ con {nombre, atributos_base}",
+                  "// THEN el sistema responde HTTP 201 y el tipo queda activo",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el tipo de producto queda activo con sus atributos\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.activo).to.be.true;",
+                  "    pm.expect(json.atributos_base).to.have.property('material', 'algodon');",
+                  "    pm.collectionVariables.set('tipo_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tipos-producto/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tipos-producto",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Crear tipo de producto con atributos base\n\n- **Dado (Given):** que soy administrador\n- **Cuando (When):** envío POST /api/tipos-producto/ con {nombre, atributos_base}\n- **Entonces (Then):** el sistema responde HTTP 201 y el tipo queda activo\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{tipo_nombre}}\",\n  \"atributos_base\": {\n    \"material\": \"algodon\",\n    \"temporada\": \"verano\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desactivar tipo de producto",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Desactivar tipo de producto",
+                  "// GIVEN que existe un tipo de producto activo"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe un tipo de producto activo",
+                  "// WHEN envío POST /api/tipos-producto/{id}/desactivar/",
+                  "// THEN el sistema responde HTTP 200 y el tipo queda inactivo",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el tipo queda inactivo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.activo).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tipos-producto/{{tipo_id}}/desactivar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tipos-producto",
+                "{{tipo_id}}",
+                "desactivar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Desactivar tipo de producto\n\n- **Dado (Given):** que existe un tipo de producto activo\n- **Cuando (When):** envío POST /api/tipos-producto/{id}/desactivar/\n- **Entonces (Then):** el sistema responde HTTP 200 y el tipo queda inactivo\n\nRol: Administrador"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Prendas",
+      "description": "Controlador: PrendaViewSet (/api/prendas/)",
+      "item": [
+        {
+          "name": "Listar prendas publicadas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar prendas publicadas",
+                  "// GIVEN que soy un visitante anónimo"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un visitante anónimo",
+                  "// WHEN envío GET /api/prendas/",
+                  "// THEN el sistema responde HTTP 200 y solo muestra prendas en estado «activa»",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y todas las prendas visibles están activas\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('array').that.is.not.empty;",
+                  "    json.forEach(p => pm.expect(p.estado).to.eql('activa'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar prendas publicadas\n\n- **Dado (Given):** que soy un visitante anónimo\n- **Cuando (When):** envío GET /api/prendas/\n- **Entonces (Then):** el sistema responde HTTP 200 y solo muestra prendas en estado «activa»\n\nRol: Anónimo"
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar prendas por texto",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Buscar prendas por texto",
+                  "// GIVEN que existen prendas cuyo nombre contiene «Polo»"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existen prendas cuyo nombre contiene «Polo»",
+                  "// WHEN envío GET /api/prendas/?texto=Polo",
+                  "// THEN el sistema responde HTTP 200 y cada resultado contiene el texto buscado",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y cada prenda coincide con el texto buscado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(p => pm.expect((p.nombre + ' ' + p.descripcion).toLowerCase()).to.include('polo'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/?texto=Polo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "texto",
+                  "value": "Polo"
+                }
+              ]
+            },
+            "description": "**Escenario:** Buscar prendas por texto\n\n- **Dado (Given):** que existen prendas cuyo nombre contiene «Polo»\n- **Cuando (When):** envío GET /api/prendas/?texto=Polo\n- **Entonces (Then):** el sistema responde HTTP 200 y cada resultado contiene el texto buscado\n\nRol: Anónimo"
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar prenda con tallas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Registrar prenda con tallas",
+                  "// GIVEN que soy administrador y existe una categoría",
+                  "// GIVEN: una categoría existente",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/categorias/', method: 'GET' }, (err, res) => {",
+                  "    pm.collectionVariables.set('categoria_id', res.json()[0].id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y existe una categoría",
+                  "// WHEN envío POST /api/prendas/ con {nombre, precio_monto, precio_moneda, categoria_id, tallas}",
+                  "// THEN el sistema responde HTTP 201, crea la prenda y una variante por cada talla",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y la prenda conserva el precio enviado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.precio_monto).to.eql('129.90');",
+                  "    pm.expect(json.precio_moneda).to.eql('PEN');",
+                  "});",
+                  "pm.test(\"Y se crea una variante por talla\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.tallas).to.have.members(['S', 'M']);",
+                  "    pm.collectionVariables.set('prenda_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Registrar prenda con tallas\n\n- **Dado (Given):** que soy administrador y existe una categoría\n- **Cuando (When):** envío POST /api/prendas/ con {nombre, precio_monto, precio_moneda, categoria_id, tallas}\n- **Entonces (Then):** el sistema responde HTTP 201, crea la prenda y una variante por cada talla\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Casaca BDD\",\n  \"descripcion\": \"Prenda registrada desde Postman\",\n  \"precio_monto\": \"129.90\",\n  \"precio_moneda\": \"PEN\",\n  \"categoria_id\": \"{{categoria_id}}\",\n  \"tallas\": [\n    \"S\",\n    \"M\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar prenda con precio cero",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar prenda con precio cero",
+                  "// GIVEN que soy administrador y envío precio_monto = 0"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y envío precio_monto = 0",
+                  "// WHEN envío POST /api/prendas/",
+                  "// THEN el sistema responde HTTP 400 con el error en «precio_monto»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el error se reporta en precio_monto\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('precio_monto');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar prenda con precio cero\n\n- **Dado (Given):** que soy administrador y envío precio_monto = 0\n- **Cuando (When):** envío POST /api/prendas/\n- **Entonces (Then):** el sistema responde HTTP 400 con el error en «precio_monto»\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Gratis\",\n  \"precio_monto\": \"0\",\n  \"categoria_id\": \"{{categoria_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desactivar una prenda",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Desactivar una prenda",
+                  "// GIVEN que existe una prenda activa registrada por el administrador"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe una prenda activa registrada por el administrador",
+                  "// WHEN envío POST /api/prendas/{id}/desactivar/",
+                  "// THEN el sistema responde HTTP 200 y la prenda queda «inactiva»",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y la prenda queda inactiva\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('inactiva');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/{{prenda_id}}/desactivar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                "{{prenda_id}}",
+                "desactivar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Desactivar una prenda\n\n- **Dado (Given):** que existe una prenda activa registrada por el administrador\n- **Cuando (When):** envío POST /api/prendas/{id}/desactivar/\n- **Entonces (Then):** el sistema responde HTTP 200 y la prenda queda «inactiva»\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Ocultar prenda inactiva al público",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Ocultar prenda inactiva al público",
+                  "// GIVEN que la prenda fue desactivada"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que la prenda fue desactivada",
+                  "// WHEN un visitante anónimo envía GET /api/prendas/{id}/",
+                  "// THEN el sistema responde HTTP 404",
+                  "pm.test(\"Entonces el sistema responde HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/prendas/{{prenda_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                "{{prenda_id}}",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Ocultar prenda inactiva al público\n\n- **Dado (Given):** que la prenda fue desactivada\n- **Cuando (When):** un visitante anónimo envía GET /api/prendas/{id}/\n- **Entonces (Then):** el sistema responde HTTP 404\n\nRol: Anónimo"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Variantes",
+      "description": "Controlador: VarianteViewSet (/api/variantes/)",
+      "item": [
+        {
+          "name": "Listar variantes disponibles sin filtros",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar variantes disponibles sin filtros",
+                  "// GIVEN que existen prendas activas con variantes activas"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existen prendas activas con variantes activas",
+                  "// WHEN un visitante envía GET /api/variantes/ sin parámetros",
+                  "// THEN el sistema responde HTTP 200 con las variantes activas (no una lista vacía)",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna las variantes activas del catálogo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json, 'sin filtros no debe aplicarse activa=false').to.be.an('array').that.is.not.empty;",
+                  "    json.forEach(v => pm.expect(v.activa).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/variantes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "variantes",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar variantes disponibles sin filtros\n\n- **Dado (Given):** que existen prendas activas con variantes activas\n- **Cuando (When):** un visitante envía GET /api/variantes/ sin parámetros\n- **Entonces (Then):** el sistema responde HTTP 200 con las variantes activas (no una lista vacía)\n\nRol: Anónimo"
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar variantes por prenda",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Filtrar variantes por prenda",
+                  "// GIVEN que existe una prenda pública con variantes",
+                  "// GIVEN: una prenda pública",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/prendas/', method: 'GET' }, (err, res) => {",
+                  "    pm.collectionVariables.set('prenda_publica_id', res.json()[0].id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe una prenda pública con variantes",
+                  "// WHEN envío GET /api/variantes/?prenda_id={id}&activa=true",
+                  "// THEN el sistema responde HTTP 200 y todas las variantes pertenecen a esa prenda",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y todas las variantes pertenecen a la prenda consultada\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(v => pm.expect(v.prenda_id).to.eql(pm.collectionVariables.get('prenda_publica_id')));",
+                  "});",
+                  "pm.test(\"Y cada variante informa precio efectivo y stock disponible\", function () {",
+                  "    const json = pm.response.json();",
+                  "    json.forEach(v => pm.expect(v).to.include.keys('sku', 'precio_efectivo', 'stock_disponible'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/variantes/?prenda_id={{prenda_publica_id}}&activa=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "variantes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "prenda_id",
+                  "value": "{{prenda_publica_id}}"
+                },
+                {
+                  "key": "activa",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "**Escenario:** Filtrar variantes por prenda\n\n- **Dado (Given):** que existe una prenda pública con variantes\n- **Cuando (When):** envío GET /api/variantes/?prenda_id={id}&activa=true\n- **Entonces (Then):** el sistema responde HTTP 200 y todas las variantes pertenecen a esa prenda\n\nRol: Anónimo"
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un cliente cree variantes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente cree variantes",
+                  "// GIVEN que soy un cliente autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado",
+                  "// WHEN envío POST /api/variantes/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/variantes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "variantes",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente cree variantes\n\n- **Dado (Given):** que soy un cliente autenticado\n- **Cuando (When):** envío POST /api/variantes/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prenda_id\": \"{{prenda_publica_id}}\",\n  \"sku\": \"NO-PERMITIDO\",\n  \"talla\": \"XL\",\n  \"color\": \"Negro\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}

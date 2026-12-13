@@ -1,0 +1,1032 @@
+{
+  "info": {
+    "_postman_id": "25e358d9-32bd-5b3d-b8df-56fcfadc656b",
+    "name": "SoftwareTextil - Carrito y Pedidos",
+    "description": "Módulo de ventas: carrito de compras y pedidos (apps/ventas/carrito, apps/ventas/pedidos).\n\nResponsable: Quispe Suarez, Angelo Josué\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Carrito de compras",
+      "description": "Controlador: CarritoViewSet (/api/ventas/carritos/)",
+      "item": [
+        {
+          "name": "Crear carrito como cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Crear carrito como cliente",
+                  "// GIVEN que soy un cliente autenticado",
+                  "// GIVEN: una variante activa con stock disponible en el catálogo",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/variantes/?activa=true', method: 'GET' }, (err, res) => {",
+                  "    const variantes = res.json().filter(v => (v.stock_disponible || 0) > 0);",
+                  "    variantes.sort((a, b) => b.stock_disponible - a.stock_disponible);",
+                  "    pm.collectionVariables.set('variante_id', variantes[0].id);",
+                  "    pm.collectionVariables.set('variante_precio', variantes[0].precio_efectivo);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado",
+                  "// WHEN envío POST /api/ventas/carritos/",
+                  "// THEN el sistema responde HTTP 201 con un carrito «abierto» y sin ítems",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el carrito está abierto y vacío\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('abierto');",
+                  "    pm.expect(json.items).to.be.an('array').that.is.empty;",
+                  "    pm.collectionVariables.set('carrito_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Crear carrito como cliente\n\n- **Dado (Given):** que soy un cliente autenticado\n- **Cuando (When):** envío POST /api/ventas/carritos/\n- **Entonces (Then):** el sistema responde HTTP 201 con un carrito «abierto» y sin ítems\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un administrador cree carritos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un administrador cree carritos",
+                  "// GIVEN que soy administrador (no cliente)"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador (no cliente)",
+                  "// WHEN envío POST /api/ventas/carritos/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un administrador cree carritos\n\n- **Dado (Given):** que soy administrador (no cliente)\n- **Cuando (When):** envío POST /api/ventas/carritos/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar una prenda al carrito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Agregar una prenda al carrito",
+                  "// GIVEN que tengo un carrito abierto y una variante con stock"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que tengo un carrito abierto y una variante con stock",
+                  "// WHEN envío POST /api/ventas/carritos/{id}/items/ con {variante_id, cantidad: 2}",
+                  "// THEN el sistema responde HTTP 201, el carrito tiene 1 ítem con cantidad 2 y el precio lo fija el servidor",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el carrito contiene la prenda con cantidad 2\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.items).to.have.lengthOf(1);",
+                  "    pm.expect(json.items[0].variante_id).to.eql(pm.collectionVariables.get('variante_id'));",
+                  "    pm.expect(json.items[0].cantidad).to.eql(2);",
+                  "});",
+                  "pm.test(\"Y el precio unitario es el del catálogo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.items[0].precio_monto).to.eql(pm.collectionVariables.get('variante_precio'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito_id}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito_id}}",
+                "items",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Agregar una prenda al carrito\n\n- **Dado (Given):** que tengo un carrito abierto y una variante con stock\n- **Cuando (When):** envío POST /api/ventas/carritos/{id}/items/ con {variante_id, cantidad: 2}\n- **Entonces (Then):** el sistema responde HTTP 201, el carrito tiene 1 ítem con cantidad 2 y el precio lo fija el servidor\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{variante_id}}\",\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ignorar el precio enviado por el cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Ignorar el precio enviado por el cliente",
+                  "// GIVEN que intento agregar la misma prenda enviando precio_monto = 0.01"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que intento agregar la misma prenda enviando precio_monto = 0.01",
+                  "// WHEN envío POST /api/ventas/carritos/{id}/items/",
+                  "// THEN el sistema responde HTTP 201, acumula la cantidad (3) y mantiene el precio del catálogo",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y la cantidad se acumula en el mismo ítem\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.items).to.have.lengthOf(1);",
+                  "    pm.expect(json.items[0].cantidad).to.eql(3);",
+                  "});",
+                  "pm.test(\"Y no se acepta el precio manipulado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.items[0].precio_monto).to.not.eql('0.01');",
+                  "    pm.expect(json.items[0].precio_monto).to.eql(pm.collectionVariables.get('variante_precio'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito_id}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito_id}}",
+                "items",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Ignorar el precio enviado por el cliente\n\n- **Dado (Given):** que intento agregar la misma prenda enviando precio_monto = 0.01\n- **Cuando (When):** envío POST /api/ventas/carritos/{id}/items/\n- **Entonces (Then):** el sistema responde HTTP 201, acumula la cantidad (3) y mantiene el precio del catálogo\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{variante_id}}\",\n  \"cantidad\": 1,\n  \"precio_monto\": \"0.01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar cantidad no positiva",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar cantidad no positiva",
+                  "// GIVEN que envío cantidad 0"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que envío cantidad 0",
+                  "// WHEN envío POST /api/ventas/carritos/{id}/items/",
+                  "// THEN el sistema responde HTTP 400 con código «entrada_invalida»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código de error es entrada_invalida\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('entrada_invalida');",
+                  "    pm.expect(json.detalle).to.have.property('cantidad');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito_id}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito_id}}",
+                "items",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar cantidad no positiva\n\n- **Dado (Given):** que envío cantidad 0\n- **Cuando (When):** envío POST /api/ventas/carritos/{id}/items/\n- **Entonces (Then):** el sistema responde HTTP 400 con código «entrada_invalida»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{variante_id}}\",\n  \"cantidad\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quitar una prenda del carrito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Quitar una prenda del carrito",
+                  "// GIVEN que el carrito contiene la variante"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el carrito contiene la variante",
+                  "// WHEN envío DELETE /api/ventas/carritos/{id}/items/ con {variante_id}",
+                  "// THEN el sistema responde HTTP 200 y el carrito queda sin ítems",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el carrito queda vacío\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.items).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito_id}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito_id}}",
+                "items",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Quitar una prenda del carrito\n\n- **Dado (Given):** que el carrito contiene la variante\n- **Cuando (When):** envío DELETE /api/ventas/carritos/{id}/items/ con {variante_id}\n- **Entonces (Then):** el sistema responde HTTP 200 y el carrito queda sin ítems\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{variante_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar mi carrito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar mi carrito",
+                  "// GIVEN que tengo un carrito creado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que tengo un carrito creado",
+                  "// WHEN envío GET /api/ventas/carritos/{id}/",
+                  "// THEN el sistema responde HTTP 200 y el carrito me pertenece",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el carrito pertenece al cliente autenticado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.cliente_id).to.eql(pm.collectionVariables.get('cliente_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito_id}}",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar mi carrito\n\n- **Dado (Given):** que tengo un carrito creado\n- **Cuando (When):** envío GET /api/ventas/carritos/{id}/\n- **Entonces (Then):** el sistema responde HTTP 200 y el carrito me pertenece\n\nRol: Cliente"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Pedidos",
+      "description": "Controlador: PedidoViewSet (/api/ventas/pedidos/)",
+      "item": [
+        {
+          "name": "Generar pedido desde el carrito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Generar pedido desde el carrito",
+                  "// GIVEN que mi carrito abierto contiene 1 unidad de una variante con stock",
+                  "// GIVEN: el carrito contiene 1 unidad de la variante",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/ventas/carritos/' + pm.collectionVariables.get('carrito_id') + '/items/', method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_cliente') },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ variante_id: pm.collectionVariables.get('variante_id'), cantidad: 1 }) } }, () => {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que mi carrito abierto contiene 1 unidad de una variante con stock",
+                  "// WHEN envío POST /api/ventas/pedidos/ con {carrito_id}",
+                  "// THEN el sistema responde HTTP 201, el pedido queda «creado» con total = precio × cantidad y el carrito pasa a «convertido»",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el pedido queda en estado creado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('creado');",
+                  "    pm.expect(json.detalles).to.have.lengthOf(1);",
+                  "    pm.collectionVariables.set('pedido_id', json.id);",
+                  "});",
+                  "pm.test(\"Y el total es precio × cantidad\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.total_monto).to.eql(pm.collectionVariables.get('variante_precio'));",
+                  "});",
+                  "// AND el carrito de origen queda convertido",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/ventas/carritos/' + pm.collectionVariables.get('carrito_id') + '/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_cliente') } }, (err, res) => {",
+                  "    pm.test('Y el carrito pasa a estado convertido', () => pm.expect(res.json().estado).to.eql('convertido'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Generar pedido desde el carrito\n\n- **Dado (Given):** que mi carrito abierto contiene 1 unidad de una variante con stock\n- **Cuando (When):** envío POST /api/ventas/pedidos/ con {carrito_id}\n- **Entonces (Then):** el sistema responde HTTP 201, el pedido queda «creado» con total = precio × cantidad y el carrito pasa a «convertido»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carrito_id\": \"{{carrito_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar pedido desde un carrito ya convertido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar pedido desde un carrito ya convertido",
+                  "// GIVEN que el carrito ya generó un pedido"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el carrito ya generó un pedido",
+                  "// WHEN envío POST /api/ventas/pedidos/ con el mismo carrito_id",
+                  "// THEN el sistema responde HTTP 400",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar pedido desde un carrito ya convertido\n\n- **Dado (Given):** que el carrito ya generó un pedido\n- **Cuando (When):** envío POST /api/ventas/pedidos/ con el mismo carrito_id\n- **Entonces (Then):** el sistema responde HTTP 400\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carrito_id\": \"{{carrito_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar pedido de un carrito inexistente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar pedido de un carrito inexistente",
+                  "// GIVEN que el carrito_id no existe"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el carrito_id no existe",
+                  "// WHEN envío POST /api/ventas/pedidos/",
+                  "// THEN el sistema responde HTTP 404",
+                  "pm.test(\"Entonces el sistema responde HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar pedido de un carrito inexistente\n\n- **Dado (Given):** que el carrito_id no existe\n- **Cuando (When):** envío POST /api/ventas/pedidos/\n- **Entonces (Then):** el sistema responde HTTP 404\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carrito_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar mis pedidos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar mis pedidos",
+                  "// GIVEN que soy un cliente con pedidos"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente con pedidos",
+                  "// WHEN envío GET /api/ventas/pedidos/",
+                  "// THEN el sistema responde HTTP 200 y solo veo mis propios pedidos",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y todos los pedidos pertenecen al cliente\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(p => pm.expect(p.cliente_id).to.eql(pm.collectionVariables.get('cliente_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar mis pedidos\n\n- **Dado (Given):** que soy un cliente con pedidos\n- **Cuando (When):** envío GET /api/ventas/pedidos/\n- **Entonces (Then):** el sistema responde HTTP 200 y solo veo mis propios pedidos\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que el administrador cancele pedidos de clientes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que el administrador cancele pedidos de clientes",
+                  "// GIVEN que soy administrador"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador",
+                  "// WHEN envío POST /api/ventas/pedidos/{id}/cancelar/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/{{pedido_id}}/cancelar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                "{{pedido_id}}",
+                "cancelar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que el administrador cancele pedidos de clientes\n\n- **Dado (Given):** que soy administrador\n- **Cuando (When):** envío POST /api/ventas/pedidos/{id}/cancelar/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar pedido pendiente de pago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Cancelar pedido pendiente de pago",
+                  "// GIVEN que tengo un pedido en estado «creado»"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que tengo un pedido en estado «creado»",
+                  "// WHEN envío POST /api/ventas/pedidos/{id}/cancelar/",
+                  "// THEN el sistema responde HTTP 200 y el pedido queda «cancelado» (se libera la reserva)",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el pedido queda cancelado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('cancelado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/{{pedido_id}}/cancelar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                "{{pedido_id}}",
+                "cancelar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Cancelar pedido pendiente de pago\n\n- **Dado (Given):** que tengo un pedido en estado «creado»\n- **Cuando (When):** envío POST /api/ventas/pedidos/{id}/cancelar/\n- **Entonces (Then):** el sistema responde HTTP 200 y el pedido queda «cancelado» (se libera la reserva)\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar cancelar un pedido ya cancelado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar cancelar un pedido ya cancelado",
+                  "// GIVEN que el pedido ya fue cancelado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el pedido ya fue cancelado",
+                  "// WHEN envío POST /api/ventas/pedidos/{id}/cancelar/",
+                  "// THEN el sistema responde HTTP 400 con código «pedido_ya_cancelado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código indica que ya estaba cancelado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('pedido_ya_cancelado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/{{pedido_id}}/cancelar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                "{{pedido_id}}",
+                "cancelar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar cancelar un pedido ya cancelado\n\n- **Dado (Given):** que el pedido ya fue cancelado\n- **Cuando (When):** envío POST /api/ventas/pedidos/{id}/cancelar/\n- **Entonces (Then):** el sistema responde HTTP 400 con código «pedido_ya_cancelado»\n\nRol: Cliente"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}
