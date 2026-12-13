@@ -211,7 +211,9 @@ class BuscarPrendasSerializer(serializers.Serializer):
 
 class FiltrarVariantesSerializer(serializers.Serializer):
     prenda_id = serializers.UUIDField(required=False)
-    activa = serializers.BooleanField(required=False)
+    # Sin default, DRF lee el parametro ausente de un QueryDict como False
+    # y la lista sin filtros devolvia solo variantes inactivas.
+    activa = serializers.BooleanField(required=False, allow_null=True, default=None)
 
     def validate(self, attrs):
         desconocidos = set(self.initial_data) - set(self.fields)
