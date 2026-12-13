@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, SESSION_KEY } from '../services/api';
 
@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('zuren:session-expired', clearExpiredSession);
   }, []);
 
-  async function login(credentials) {
+  const login = useCallback(async (credentials) => {
     const next = await api.auth.login(credentials);
     window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
     setSession(next);
@@ -45,33 +45,36 @@ export function AuthProvider({ children }) {
       rol_nombre: next.rol,
     });
     return next;
-  }
+  }, []);
 
-  async function register(data) {
+  const register = useCallback(async (data) => {
     await api.auth.register(data);
     return login({ username: data.username, password: data.password });
-  }
+  }, [login]);
 
-  async function logout() {
+  const logout = useCallback(async () => {
     try { await api.auth.logout(); } finally {
       window.localStorage.removeItem(SESSION_KEY);
       setSession(null);
       setProfile(null);
     }
-  }
+  }, []);
 
-  async function updateProfile(data) {
+  const updateProfile = useCallback(async (data) => {
     const next = await api.auth.updateProfile(data);
     setProfile(next);
     return next;
-  }
+  }, []);
+
+  const refreshProfile = useCallback(() => api.auth.profile().then(setProfile), []);
 
   const role = (profile?.rol_nombre || session?.rol || '').toLocaleLowerCase('es');
-  return (
-    <AuthContext.Provider value={{ session, profile, role, loading, login, register, logout, updateProfile, refreshProfile: () => api.auth.profile().then(setProfile) }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ session, profile, role, loading, login, register, logout, updateProfile, refreshProfile }),
+    [session, profile, role, loading, login, register, logout, updateProfile, refreshProfile],
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
