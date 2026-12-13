@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 
 export function Icon({ name, size = 20 }) {
@@ -45,6 +46,10 @@ export function State({ loading, error, empty, onRetry, children }) {
   return children;
 }
 
+State.propTypes = {
+  empty: PropTypes.bool,
+};
+
 export function Field({ label, hint, children }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
@@ -76,5 +81,6 @@ export function formatDate(value) {
 
 export function valueOf(event, name) {
   const data = new FormData(event.currentTarget);
-  return data.get(name)?.toString().trim() || '';
+  const value = data.get(name);
+  return typeof value === 'string' ? value.trim() : '';
 }

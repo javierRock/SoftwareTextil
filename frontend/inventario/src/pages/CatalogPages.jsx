@@ -33,7 +33,9 @@ export function ProductPage() {
   const [message, setMessage] = useState('');
   const [adding, setAdding] = useState(false);
   const item = garment.data;
-  const variants = item ? variantsOf(item).length ? variantsOf(item) : fallbackVariants.data || [] : [];
+  const ownVariants = item ? variantsOf(item) : [];
+  const fallback = fallbackVariants.data || [];
+  const variants = !item || ownVariants.length ? ownVariants : fallback;
   const selectedVariant = variants.find((variant) => variant.id === variantId);
 
   async function add() {
