@@ -83,6 +83,7 @@ CatalogRow.propTypes = {
     talla: PropTypes.string,
     activa: PropTypes.bool,
   }).isRequired,
+  onToggle: PropTypes.func.isRequired,
 };
 
 export function UsersPage() {
