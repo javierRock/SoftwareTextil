@@ -23,3 +23,7 @@ class RecursoNoEncontradoError(UsuariosError):
 
 class OperacionNoPermitidaError(UsuariosError):
     """Se lanza cuando una regla de seguridad impide la operacion."""
+
+
+class TokenInvalidoError(UsuariosError):
+    """Se lanza cuando un token esta mal formado, vencido o su sesion fue cerrada."""

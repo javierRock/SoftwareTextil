@@ -6,11 +6,13 @@ concretos; los recibe de las fabricas del modulo a traves de atributos de
 clase, que las pruebas pueden reemplazar por dobles en memoria (DIP).
 """
 
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
+from apps.compartido.presentation.esquema import ID_PATH, errores_con_codigo
 from apps.usuarios.presentation.permissions import EsAdministrador, EsCliente
 from apps.ventas.carrito.domain.errors import (
     CarritoError,
@@ -30,6 +32,38 @@ from apps.ventas.carrito.presentation.serializers import (
 from apps.ventas.presentation.errores import respuesta_entrada_invalida
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar mis carritos", responses=CarritoSerializer(many=True)
+    ),
+    create=extend_schema(
+        summary="Crear carrito",
+        request=CrearCarritoSerializer,
+        responses={201: CarritoSerializer, **errores_con_codigo(400, 409)},
+    ),
+    retrieve=extend_schema(
+        summary="Consultar carrito",
+        parameters=[ID_PATH],
+        responses={200: CarritoSerializer, **errores_con_codigo(403, 404)},
+    ),
+    items=[
+        extend_schema(
+            methods=["POST"],
+            summary="Agregar una variante al carrito",
+            request=AgregarItemSerializer,
+            parameters=[ID_PATH],
+            responses={201: CarritoSerializer, **errores_con_codigo(400, 404, 409)},
+        ),
+        extend_schema(
+            methods=["DELETE"],
+            summary="Quitar una variante del carrito",
+            request=QuitarItemSerializer,
+            parameters=[ID_PATH],
+            responses={200: CarritoSerializer, **errores_con_codigo(400, 404)},
+        ),
+    ],
+)
+@extend_schema(tags=["carrito"])
 class CarritoViewSet(viewsets.ViewSet):
     construir_servicio = staticmethod(construir_servicio_compras)
     construir_consulta = staticmethod(construir_consulta_carritos)

@@ -85,6 +85,10 @@ class RepositorioSesion(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def buscar_por_id(self, sesion_id: str) -> Sesion | None:
+        raise NotImplementedError
+
+    @abstractmethod
     def cerrar_por_token(self, token: str) -> None:
         raise NotImplementedError
 

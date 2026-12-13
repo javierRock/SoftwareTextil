@@ -1,6 +1,6 @@
 """Servicios de aplicacion para usuarios y autenticacion."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from secrets import token_urlsafe
 from uuid import uuid4
 
@@ -14,6 +14,7 @@ from apps.usuarios.domain.exceptions import (
     OperacionNoPermitidaError,
     RecursoDuplicadoError,
     RecursoNoEncontradoError,
+    TokenInvalidoError,
     UsuarioInactivoError,
 )
 from apps.usuarios.domain.repositorios import (
@@ -22,6 +23,7 @@ from apps.usuarios.domain.repositorios import (
     RepositorioSesion,
     RepositorioUsuario,
 )
+from apps.usuarios.domain.tokens import EmisorTokens, TokenEmitido
 from apps.usuarios.domain.usuario import (
     IntentoLogin,
     Rol,
@@ -34,16 +36,36 @@ DURACION_SESION = timedelta(hours=8)
 ROL_CLIENTE = "Cliente"
 
 
+class EmisorTokensOpaco(EmisorTokens):
+    """Token aleatorio guardado en la sesion. Sirve cuando no se inyecta JWT."""
+
+    def emitir_acceso(self, _usuario: Usuario, _sesion_id: str) -> TokenEmitido:
+        return TokenEmitido(token_urlsafe(32), timezone.now() + DURACION_SESION)
+
+    def emitir_renovacion(
+        self,
+        _usuario: Usuario,
+        _sesion_id: str,
+        _expira_en: datetime,
+    ) -> str:
+        return ""
+
+    def sesion_de_renovacion(self, _token: str) -> str:
+        raise TokenInvalidoError("Este emisor no admite tokens de renovacion")
+
+
 class ServicioAutenticacion:
     def __init__(
         self,
         repo_usuario: RepositorioUsuario,
         repo_sesion: RepositorioSesion,
         repo_intentos: RepositorioIntentoLogin,
+        emisor_tokens: EmisorTokens | None = None,
     ) -> None:
         self.repo_usuario = repo_usuario
         self.repo_sesion = repo_sesion
         self.repo_intentos = repo_intentos
+        self.emisor_tokens = emisor_tokens or EmisorTokensOpaco()
 
     def login(self, username: str, password: str, ip: str = "") -> dict:
         username = username.strip()
@@ -74,11 +96,12 @@ class ServicioAutenticacion:
         return self._respuesta_login(usuario, sesion)
 
     def _crear_sesion(self, usuario: Usuario, ip: str) -> Sesion:
-        token = token_urlsafe(32)
+        sesion_id = str(uuid4())
+        acceso = self.emisor_tokens.emitir_acceso(usuario, sesion_id)
         sesion = Sesion(
-            id=str(uuid4()),
+            id=sesion_id,
             usuario_id=usuario.id,
-            token=token,
+            token=acceso.valor,
             fecha_inicio=timezone.now(),
             fecha_expiracion=timezone.now() + DURACION_SESION,
             ip=ip,
@@ -87,14 +110,39 @@ class ServicioAutenticacion:
         self.repo_sesion.guardar(sesion)
         return sesion
 
-    @staticmethod
-    def _respuesta_login(usuario: Usuario, sesion: Sesion) -> dict:
+    def _respuesta_login(self, usuario: Usuario, sesion: Sesion) -> dict:
+        # `token` se conserva para los clientes existentes; `access` es su alias JWT.
         return {
             "token": sesion.token,
+            "access": sesion.token,
+            "refresh": self.emisor_tokens.emitir_renovacion(
+                usuario, sesion.id, sesion.fecha_expiracion
+            ),
             "usuario_id": usuario.id,
             "nombre": usuario.nombre,
             "email": usuario.email,
             "rol": usuario.rol.nombre,
+            "expira_en": sesion.fecha_expiracion,
+        }
+
+    def renovar(self, token_renovacion: str) -> dict:
+        """Emite un nuevo token de acceso mientras la sesion siga activa."""
+        sesion_id = self.emisor_tokens.sesion_de_renovacion(token_renovacion)
+        sesion = self.repo_sesion.buscar_por_id(sesion_id)
+        if sesion is None or not sesion.esta_activa(timezone.now()):
+            raise TokenInvalidoError("La sesion fue cerrada o expiro")
+
+        usuario = self.repo_usuario.buscar_por_id(sesion.usuario_id)
+        if usuario is None or usuario.estado == EstadoUsuario.INACTIVO:
+            raise UsuarioInactivoError("Usuario inactivo")
+
+        acceso = self.emisor_tokens.emitir_acceso(usuario, sesion.id)
+        sesion.token = acceso.valor
+        self.repo_sesion.guardar(sesion)
+        return {
+            "token": acceso.valor,
+            "access": acceso.valor,
+            "access_expira_en": acceso.expira_en,
             "expira_en": sesion.fecha_expiracion,
         }
 

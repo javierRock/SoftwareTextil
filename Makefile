@@ -58,6 +58,7 @@ check: frontend ## Ejecuta análisis estático y checks de Django/migraciones.
 django-check: ## Comprueba la configuración y migraciones de Django.
 	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py check
 	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py makemigrations --check --dry-run
+	DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) uv run --locked python manage.py spectacular --validate --fail-on-warn --file /dev/null
 
 test: check db-ready ## Ejecuta la suite Python contra PostgreSQL.
 	uv run --locked pytest

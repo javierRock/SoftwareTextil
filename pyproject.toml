@@ -6,6 +6,8 @@ requires-python = ">=3.11"
 dependencies = [
     "Django>=5.0",
     "djangorestframework>=3.15",
+    "djangorestframework-simplejwt>=5.3",
+    "drf-spectacular>=0.28",
     "pillow>=12.3.0",
     "psycopg2-binary>=2.9",
 ]
@@ -69,7 +71,13 @@ line-length = 88
 # genera Django y `assets/starUML_codigo/` es la exportacion cruda de StarUML,
 # conservada solo como evidencia del proceso de modelado (ver
 # `docs/modelo_dominio.md`). El codigo ejecutable vive en `apps/`.
-extend-exclude = ["*/migrations/*", "assets/starUML_codigo/*"]
+# `tests/api/postman/generador/` es una herramienta que escribe las colecciones
+# Postman: sus escenarios son datos con scripts JavaScript en cadenas largas.
+extend-exclude = [
+    "*/migrations/*",
+    "assets/starUML_codigo/*",
+    "tests/api/postman/generador/*",
+]
 
 [tool.ruff.lint]
 select = [

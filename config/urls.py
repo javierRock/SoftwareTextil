@@ -5,6 +5,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import TemplateView
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
 
 RUTA_VENTAS = "api/ventas/"
 # El orden define la precedencia de resolucion bajo el prefijo compartido.
@@ -21,6 +26,10 @@ urlpatterns = [
     path("api/", include("apps.catalogo.presentation.urls")),
     path("api/", include("apps.inventario.presentation.urls")),
     *rutas_ventas,
+    # Documentacion OpenAPI 3 (Practica 08): esquema, Swagger UI y ReDoc.
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+    path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     # BrowserRouter necesita que cada ruta visual entregue el mismo index.
     # Las rutas de API y Django se resuelven antes de este fallback.
     re_path(

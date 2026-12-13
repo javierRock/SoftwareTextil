@@ -74,3 +74,12 @@ class PagoSerializer(serializers.Serializer):
     referencia = serializers.CharField(read_only=True)
     estado = serializers.CharField(read_only=True)
     fecha = serializers.DateTimeField(read_only=True)
+
+
+class PaginaPagosSerializer(serializers.Serializer):
+    """Documenta la respuesta paginada de GET /api/ventas/pagos/."""
+
+    total = serializers.IntegerField()
+    pagina = serializers.IntegerField()
+    tamano = serializers.IntegerField()
+    resultados = PagoSerializer(many=True)

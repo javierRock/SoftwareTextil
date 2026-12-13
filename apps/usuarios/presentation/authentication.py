@@ -1,11 +1,19 @@
-"""Autenticacion DRF basada en sesiones del modulo usuarios."""
+"""Autenticacion DRF con JWT del modulo usuarios."""
 
 from dataclasses import dataclass
 
 from django.utils import timezone
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework import authentication, exceptions
 
+from apps.compartido.infrastructure.mapeo import uuid_valido
+from apps.usuarios.domain.exceptions import TokenInvalidoError
 from apps.usuarios.infrastructure.models import SesionModel, UsuarioModel
+from apps.usuarios.infrastructure.tokens import (
+    CLAIM_SESION,
+    CLAIM_USUARIO,
+    leer_token_acceso,
+)
 
 CANTIDAD_PARTES_TOKEN = 2
 
@@ -22,7 +30,14 @@ class UsuarioAutenticado:
     is_authenticated: bool = True
 
 
-class SesionTokenAuthentication(authentication.BaseAuthentication):
+class JWTAutenticacion(authentication.BaseAuthentication):
+    """Valida el JWT por su firma y usa la sesion solo como lista de revocacion.
+
+    El token de acceso es autocontenido (usuario, sesion y rol firmados). La
+    consulta a `sesiones` permite que logout y "cerrar otras sesiones" revoquen
+    un token antes de que venza, y que un usuario desactivado pierda el acceso.
+    """
+
     keyword = "Bearer"
 
     def authenticate(self, request):
@@ -30,23 +45,16 @@ class SesionTokenAuthentication(authentication.BaseAuthentication):
         if not token:
             return None
 
-        sesion = (
-            SesionModel.objects.select_related("usuario", "usuario__rol")
-            .filter(token=token, estado="activa")
-            .first()
-        )
-        if (
-            sesion is None
-            or not sesion.fecha_expiracion
-            or sesion.fecha_expiracion <= timezone.now()
-        ):
-            return self._validar_sesion_expirada(sesion)
+        try:
+            claims = leer_token_acceso(token)
+        except TokenInvalidoError as exc:
+            raise exceptions.AuthenticationFailed(str(exc)) from exc
 
+        sesion = self._sesion_vigente(claims)
         if sesion.usuario.estado != "activo":
             raise exceptions.AuthenticationFailed("El usuario esta inactivo")
 
-        usuario = self._crear_usuario_autenticado(sesion.usuario)
-        return (usuario, sesion)
+        return (self._crear_usuario_autenticado(sesion.usuario), sesion)
 
     def authenticate_header(self, _request) -> str:
         return self.keyword
@@ -57,17 +65,27 @@ class SesionTokenAuthentication(authentication.BaseAuthentication):
             return auth[1].strip()
         return ""
 
-    def _validar_sesion_expirada(self, sesion):
-        if sesion is None:
-            raise exceptions.AuthenticationFailed("Token de sesion invalido")
+    @staticmethod
+    def _sesion_vigente(claims: dict) -> SesionModel:
+        sesion_id = uuid_valido(claims[CLAIM_SESION])
+        sesion = (
+            SesionModel.objects.select_related("usuario", "usuario__rol")
+            .filter(id=sesion_id, usuario_id=uuid_valido(claims[CLAIM_USUARIO]))
+            .first()
+            if sesion_id
+            else None
+        )
+        if sesion is None or sesion.estado != "activa":
+            raise exceptions.AuthenticationFailed("La sesion fue cerrada")
 
-        if not sesion.fecha_expiracion or sesion.fecha_expiracion <= timezone.now():
+        if sesion.fecha_expiracion <= timezone.now():
             sesion.estado = "expirada"
             sesion.save(update_fields=["estado"])
-            raise exceptions.AuthenticationFailed("Token de sesion expirado")
-        raise exceptions.AuthenticationFailed("Token de sesion invalido")
+            raise exceptions.AuthenticationFailed("La sesion expiro")
+        return sesion
 
-    def _crear_usuario_autenticado(self, usuario: UsuarioModel) -> UsuarioAutenticado:
+    @staticmethod
+    def _crear_usuario_autenticado(usuario: UsuarioModel) -> UsuarioAutenticado:
         return UsuarioAutenticado(
             id=str(usuario.id),
             nombre=usuario.nombre,
@@ -75,3 +93,13 @@ class SesionTokenAuthentication(authentication.BaseAuthentication):
             email=usuario.email,
             rol=usuario.rol.nombre,
         )
+
+
+class JWTAutenticacionEsquema(OpenApiAuthenticationExtension):
+    """Publica el esquema Bearer JWT en la documentacion OpenAPI."""
+
+    target_class = "apps.usuarios.presentation.authentication.JWTAutenticacion"
+    name = "jwtAuth"
+
+    def get_security_definition(self, _auto_schema):
+        return {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}

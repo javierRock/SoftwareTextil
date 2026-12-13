@@ -122,7 +122,8 @@ class SesionModel(ModeloBase):
         on_delete=models.CASCADE,
         related_name="sesiones",
     )
-    token = models.CharField(max_length=255, unique=True)
+    # Guarda el JWT de acceso vigente de la sesion (cabe con holgura).
+    token = models.CharField(max_length=1024, unique=True)
     fecha_inicio = models.DateTimeField(auto_now_add=True)
     fecha_expiracion = models.DateTimeField()
     ip = models.GenericIPAddressField(null=True, blank=True)

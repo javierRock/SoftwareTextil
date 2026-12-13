@@ -3,6 +3,8 @@
 from typing import ClassVar
 
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -12,6 +14,7 @@ from apps.catalogo.infrastructure.repositories import (
     DjangoRepositorioPrenda,
     DjangoRepositorioVariante,
 )
+from apps.compartido.presentation.esquema import ID_PATH, errores_simples
 from apps.inventario.application.reportes import ServicioReporteInventario
 from apps.inventario.application.services import ServicioInventario
 from apps.inventario.domain.excepciones import (
@@ -63,6 +66,58 @@ def _responsable(request) -> str:
     return str(usuario.id)
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Listar stock", responses=StockSerializer(many=True)),
+    retrieve=extend_schema(
+        summary="Consultar stock",
+        parameters=[ID_PATH],
+        responses={200: StockSerializer, **errores_simples(404)},
+    ),
+    create=extend_schema(
+        summary="Registrar stock inicial de una variante",
+        request=CrearStockSerializer,
+        responses={201: StockSerializer, **errores_simples(400, 409)},
+    ),
+    por_categoria=extend_schema(
+        summary="Stock agrupado por categoria y prenda",
+        parameters=[
+            OpenApiParameter("categoria_id", OpenApiTypes.UUID, required=False),
+        ],
+        responses=CategoriaStockAgrupadaSerializer(many=True),
+    ),
+    bajo_minimo=extend_schema(
+        summary="Variantes con stock bajo el minimo",
+        responses=VarianteStockBajoMinimoSerializer(many=True),
+    ),
+    reporte=extend_schema(
+        summary="Descargar reporte de inventario (PDF o XLSX)",
+        parameters=[ReporteInventarioQuerySerializer],
+        responses={
+            (200, "application/pdf"): OpenApiTypes.BINARY,
+            (
+                200,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ): (OpenApiTypes.BINARY),
+            **errores_simples(400),
+        },
+    ),
+    registrar_ingreso=extend_schema(
+        summary="Registrar ingreso de mercaderia",
+        request=MovimientoStockSerializer,
+        responses={201: MovimientoSerializer, **errores_simples(400)},
+    ),
+    registrar_salida=extend_schema(
+        summary="Registrar salida de mercaderia",
+        request=MovimientoStockSerializer,
+        responses={201: MovimientoSerializer, **errores_simples(400, 409)},
+    ),
+    ajustar=extend_schema(
+        summary="Ajustar stock a una cantidad",
+        request=AjusteStockSerializer,
+        responses={201: MovimientoSerializer, **errores_simples(400)},
+    ),
+)
+@extend_schema(tags=["stock"])
 class StockViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list] = [EsPersonalInventario]
 
@@ -196,6 +251,14 @@ class StockViewSet(viewsets.ViewSet):
         )
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Movimientos de un stock",
+        parameters=[OpenApiParameter("stock_id", OpenApiTypes.UUID, required=True)],
+        responses={200: MovimientoSerializer(many=True), **errores_simples(400)},
+    ),
+)
+@extend_schema(tags=["movimientos"])
 class MovimientoViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list] = [EsPersonalInventario]
 
