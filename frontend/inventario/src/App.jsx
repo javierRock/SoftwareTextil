@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { useAuth } from './auth/AuthContext';
@@ -22,6 +23,10 @@ function Protected({ roles, children }) {
   if (roles && !roles.includes(role)) return <Navigate to={role === 'cliente' ? '/catalogo' : '/panel'} replace/>;
   return children;
 }
+
+Protected.propTypes = {
+  roles: PropTypes.arrayOf(PropTypes.string),
+};
 
 function Home() {
   const { session, role } = useAuth();
