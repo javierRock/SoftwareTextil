@@ -814,7 +814,7 @@
           <thead>
             <tr role="row">
               <th role="columnheader" data-col="producto" onclick="sortTable('producto')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('producto'); }" tabindex="0" aria-sort="none">Producto <span class="sort-arrow">↑</span></th>
-              <th role="columnheader" data-col="categoria" onclick="sortTable('categoria')" tabindex="0" aria-sort="none">Categoría <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="categoria" onclick="sortTable('categoria')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('categoria'); }" tabindex="0" aria-sort="none">Categoría <span class="sort-arrow">↑</span></th>
               <th role="columnheader" data-col="stock" onclick="sortTable('stock')" tabindex="0" aria-sort="none" class="col-stock">Stock <span class="sort-arrow">↑</span></th>
               <th role="columnheader" data-col="minimo" onclick="sortTable('minimo')" tabindex="0" aria-sort="none" class="col-stock">Mínimo <span class="sort-arrow">↑</span></th>
               <th role="columnheader" data-col="updated" onclick="sortTable('updated')" tabindex="0" aria-sort="none">Últ. Actualización <span class="sort-arrow">↑</span></th>
