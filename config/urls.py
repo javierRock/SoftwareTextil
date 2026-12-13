@@ -40,7 +40,7 @@ urlpatterns = [
     # BrowserRouter necesita que cada ruta visual entregue el mismo index.
     # Las rutas de API y Django se resuelven antes de este fallback.
     re_path(
-        r"^(?!api/|admin/|static/|media/|robots\.txt$|sitemap\.xml$).*$",
+        r"^(?!api/|admin/|static/|media/|robots\.txt/?$|sitemap\.xml/?$).*$",
         TemplateView.as_view(template_name="index.html"),
         name="spa",
     ),

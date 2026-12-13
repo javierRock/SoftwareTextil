@@ -79,13 +79,18 @@ pipeline {
                         set -eu
                         test -s build/reports/coverage.xml
                         test -s build/reports/frontend-lcov.info
+                        result=0
                         sonar-scanner \
                           -Dsonar.host.url="$SONAR_HOST_URL" \
                           -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
                           -Dsonar.projectName="$SONAR_PROJECT_KEY" \
                           -Dsonar.python.coverage.reportPaths=build/reports/coverage.xml \
+                          -Dsonar.scanner.metadataFilePath=build/reports/sonar-task.txt \
                           -Dsonar.qualitygate.wait=true \
-                          -Dsonar.qualitygate.timeout=300
+                          -Dsonar.qualitygate.timeout=300 \
+                          > build/reports/sonar-scanner.log 2>&1 || result=$?
+                        cat build/reports/sonar-scanner.log
+                        exit "$result"
                     '''
                 }
             }
