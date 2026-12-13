@@ -64,6 +64,10 @@ function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
 }
 
 CatalogRow.propTypes = {
+  garments: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string,
+    nombre: PropTypes.string,
+  })),
   item: PropTypes.shape({
     nombre: PropTypes.string,
     descripcion: PropTypes.string,
