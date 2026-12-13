@@ -13,6 +13,9 @@ import {
 import { useApi } from '../hooks/useApi';
 import { api } from '../services/api';
 
+const DRAWER_TITLES = { ajustes: 'Nuevo ajuste', salidas: 'Registrar salida' };
+const QUANTITY_LABELS = { ajustes: 'Nueva cantidad' };
+
 export function StockOperationsPage() {
   const stock = useApi((signal) => api.stock.list({ signal }), []);
   const variants = useApi((signal) => api.variants.list(null, { signal }), []);
@@ -112,7 +115,7 @@ export function StockOperationsPage() {
       <Drawer
         open={Boolean(drawer)}
         onClose={() => setDrawer('')}
-        title={isInitial ? 'Inicializar stock' : drawer === 'ajustes' ? 'Nuevo ajuste' : drawer === 'salidas' ? 'Registrar salida' : 'Registrar ingreso'}
+        title={isInitial ? 'Inicializar stock' : DRAWER_TITLES[drawer] || 'Registrar ingreso'}
         description="La sesión actual quedará registrada como responsable."
       >
         <form className="drawer-form" onSubmit={submit}>
@@ -124,7 +127,7 @@ export function StockOperationsPage() {
                 .map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.talla} · {item.color}</option>)}
             </select>
           </Field>
-          <Field label={isInitial ? 'Stock inicial' : drawer === 'ajustes' ? 'Nueva cantidad' : 'Cantidad'}>
+          <Field label={isInitial ? 'Stock inicial' : QUANTITY_LABELS[drawer] || 'Cantidad'}>
             <input name="cantidad" type="number" min={isInitial || drawer === 'ajustes' ? '0' : '1'} required />
           </Field>
           {isInitial ? (

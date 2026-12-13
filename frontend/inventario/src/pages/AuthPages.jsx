@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
@@ -6,6 +7,7 @@ import { Button, Field, SubmitMessage } from '../components/ui';
 
 function AuthFrame({ mode }) {
   const isLogin = mode === 'login';
+  const idleLabel = isLogin ? 'Ingresar' : 'Crear cuenta';
   const { session, role, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,10 +38,14 @@ function AuthFrame({ mode }) {
       {!isLogin && <><Field label="Nombre completo"><input name="nombre" autoComplete="name" required/></Field><Field label="Correo electrónico"><input name="email" type="email" autoComplete="email" required/></Field></>}
       <Field label="Usuario"><input name="username" autoComplete="username" required/></Field>
       <Field label="Contraseña" hint={!isLogin ? 'Usa al menos 8 caracteres.' : ''}><input name="password" type="password" minLength={isLogin ? undefined : 8} autoComplete={isLogin ? 'current-password' : 'new-password'} required/></Field>
-      <SubmitMessage error={error}/><Button type="submit" disabled={submitting}>{submitting ? 'Procesando…' : isLogin ? 'Ingresar' : 'Crear cuenta'}</Button>
+      <SubmitMessage error={error}/><Button type="submit" disabled={submitting}>{submitting ? 'Procesando…' : idleLabel}</Button>
     </form><p className="auth-switch">{isLogin ? '¿Primera vez en Zuren?' : '¿Ya tienes una cuenta?'} <Link to={isLogin ? '/registro' : '/login'}>{isLogin ? 'Crear cuenta' : 'Iniciar sesión'}</Link></p></div></main>
   </div>;
 }
+
+AuthFrame.propTypes = {
+  mode: PropTypes.oneOf(['login', 'register']).isRequired,
+};
 
 export function LoginPage() { return <AuthFrame mode="login"/>; }
 export function RegisterPage() { return <AuthFrame mode="register"/>; }

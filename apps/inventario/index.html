@@ -449,6 +449,8 @@
     .overlay {
       position: fixed; inset: 0;
       background: rgba(0,0,0,0.2);
+      border: 0;
+      padding: 0;
       z-index: 30;
       opacity: 0;
       pointer-events: none;
@@ -594,7 +596,8 @@
     .guide-date { font-size: var(--text-xs); font-family: var(--font-mono); color: var(--text-secondary); text-align: right; }
     .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
     .guide-field { display: flex; flex-direction: column; gap: 4px; }
-    .guide-field label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; }
+    .guide-field label,
+    .guide-field .guide-label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; }
     .guide-field .guide-value {
       font-size: var(--text-sm); color: var(--text-primary);
       border-bottom: 1px solid var(--border-default);
@@ -810,14 +813,14 @@
 
       <!-- TABLE -->
       <div class="table-wrap" data-od-id="table">
-        <table class="stock-table" id="stockTable" role="grid" aria-label="Inventario de productos">
+        <table class="stock-table" id="stockTable" aria-label="Inventario de productos">
           <thead>
             <tr role="row">
-              <th role="columnheader" data-col="producto" onclick="sortTable('producto')" tabindex="0" aria-sort="none">Producto <span class="sort-arrow">↑</span></th>
-              <th role="columnheader" data-col="categoria" onclick="sortTable('categoria')" tabindex="0" aria-sort="none">Categoría <span class="sort-arrow">↑</span></th>
-              <th role="columnheader" data-col="stock" onclick="sortTable('stock')" tabindex="0" aria-sort="none" class="col-stock">Stock <span class="sort-arrow">↑</span></th>
-              <th role="columnheader" data-col="minimo" onclick="sortTable('minimo')" tabindex="0" aria-sort="none" class="col-stock">Mínimo <span class="sort-arrow">↑</span></th>
-              <th role="columnheader" data-col="updated" onclick="sortTable('updated')" tabindex="0" aria-sort="none">Últ. Actualización <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="producto" onclick="sortTable('producto')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('producto'); }" tabindex="0" aria-sort="none">Producto <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="categoria" onclick="sortTable('categoria')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('categoria'); }" tabindex="0" aria-sort="none">Categoría <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="stock" onclick="sortTable('stock')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('stock'); }" tabindex="0" aria-sort="none" class="col-stock">Stock <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="minimo" onclick="sortTable('minimo')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('minimo'); }" tabindex="0" aria-sort="none" class="col-stock">Mínimo <span class="sort-arrow">↑</span></th>
+              <th role="columnheader" data-col="updated" onclick="sortTable('updated')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable('updated'); }" tabindex="0" aria-sort="none">Últ. Actualización <span class="sort-arrow">↑</span></th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -852,7 +855,7 @@
   </div>
 
   <!-- OVERLAY -->
-  <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+  <button type="button" class="overlay" id="overlay" aria-label="Cerrar panel" tabindex="-1" onclick="closeDrawer()"></button>
 
   <!-- DRAWER -->
   <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Registrar ingreso">
@@ -903,13 +906,13 @@
             <div class="guide-date" id="guideDate">24/05/2026</div>
           </div>
           <div class="guide-grid">
-            <div class="guide-field"><label>Destinatario</label><div class="guide-value" contenteditable="true">Tienda El Sol</div></div>
-            <div class="guide-field"><label>Producto</label><div class="guide-value" id="guideProduct">—</div></div>
-            <div class="guide-field"><label>Cantidad</label><div class="guide-value" id="guideQty">—</div></div>
-            <div class="guide-field"><label>Motivo</label><div class="guide-value" contenteditable="true">Venta</div></div>
-            <div class="guide-field"><label>Dirección</label><div class="guide-value" contenteditable="true">Av. Ejército 452, Arequipa</div></div>
-            <div class="guide-field"><label>Transporte</label><div class="guide-value" contenteditable="true">Olva Courier</div></div>
-            <div class="guide-field"><label>Tracking</label><div class="guide-value" contenteditable="true">OLV-99827341</div></div>
+            <div class="guide-field"><span class="guide-label">Destinatario</span><div class="guide-value" contenteditable="true">Tienda El Sol</div></div>
+            <div class="guide-field"><span class="guide-label">Producto</span><div class="guide-value" id="guideProduct">—</div></div>
+            <div class="guide-field"><span class="guide-label">Cantidad</span><div class="guide-value" id="guideQty">—</div></div>
+            <div class="guide-field"><span class="guide-label">Motivo</span><div class="guide-value" contenteditable="true">Venta</div></div>
+            <div class="guide-field"><span class="guide-label">Dirección</span><div class="guide-value" contenteditable="true">Av. Ejército 452, Arequipa</div></div>
+            <div class="guide-field"><span class="guide-label">Transporte</span><div class="guide-value" contenteditable="true">Olva Courier</div></div>
+            <div class="guide-field"><span class="guide-label">Tracking</span><div class="guide-value" contenteditable="true">OLV-99827341</div></div>
             <div></div>
           </div>
           <div class="guide-actions">
@@ -1571,7 +1574,6 @@
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
         openDrawer('salida');
-        return;
       }
     });
 

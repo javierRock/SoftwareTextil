@@ -10,29 +10,43 @@ export function Icon({ name, size = 20 }) {
     truck: <><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></>,
     card: <><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></>,
     shirt: <path d="m8 3 4 2 4-2 5 3-3 5-2-1v11H8V10l-2 1-3-5 5-3Z"/>,
-    chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></>,
-    arrows: <><path d="M7 7h11l-3-3M17 17H6l3 3M18 7l3 3-3 3M6 17l-3-3 3-3"/></>,
+    chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>,
+    arrows: <path d="M7 7h11l-3-3M17 17H6l3 3M18 7l3 3-3 3M6 17l-3-3 3-3"/>,
     user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
     menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
     search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
     plus: <path d="M12 5v14M5 12h14"/>,
     arrow: <path d="m9 18 6-6-6-6"/>,
-    download: <><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></>,
+    download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>,
     alert: <><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5M12 18h.01"/></>,
-    logout: <><path d="M10 17l5-5-5-5M15 12H3M15 4h5v16h-5"/></>,
+    logout: <path d="M10 17l5-5-5-5M15 12H3M15 4h5v16h-5"/>,
     home: <><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></>,
   };
   return <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.box}</svg>;
 }
 
+Icon.propTypes = {
+  size: PropTypes.number,
+  name: PropTypes.string,
+};
+
 export function PageHeader({ eyebrow, title, description, actions }) {
   return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1>{description && <p className="lede">{description}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</header>;
 }
 
+PageHeader.propTypes = {
+  actions: PropTypes.node,
+  eyebrow: PropTypes.string,
+};
+
 export function Button({ children, variant = 'primary', icon, ...props }) {
   return <button className={`button button--${variant}`} {...props}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></button>;
 }
+
+Button.propTypes = {
+  variant: PropTypes.oneOf(['primary', 'secondary']),
+};
 
 export function Status({ children }) {
   const status = String(children || 'sin estado').toLowerCase();
@@ -47,12 +61,17 @@ export function State({ loading, error, empty, onRetry, children }) {
 }
 
 State.propTypes = {
+  onRetry: PropTypes.func,
   empty: PropTypes.bool,
 };
 
 export function Field({ label, hint, children }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
+
+Field.propTypes = {
+  hint: PropTypes.string,
+};
 
 export function Drawer({ open, title, description, onClose, children }) {
   useEffect(() => {
@@ -64,6 +83,11 @@ export function Drawer({ open, title, description, onClose, children }) {
   if (!open) return null;
   return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section></div>;
 }
+
+Drawer.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func.isRequired,
+};
 
 export function SubmitMessage({ error, success }) {
   if (!error && !success) return null;
