@@ -70,12 +70,21 @@ CatalogRow.propTypes = {
     nombre: PropTypes.string,
   })),
   item: PropTypes.shape({
+    categoria_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    categoria_nombre: PropTypes.string,
     nombre: PropTypes.string,
     descripcion: PropTypes.string,
+    precio_monto: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    estado: PropTypes.string,
+    activo: PropTypes.bool,
+    prenda_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     prenda_nombre: PropTypes.string,
     prenda: PropTypes.string,
+    talla: PropTypes.string,
     activa: PropTypes.bool,
   }).isRequired,
+  onToggle: PropTypes.func.isRequired,
+  onRemove: PropTypes.func.isRequired,
 };
 
 export function UsersPage() {
