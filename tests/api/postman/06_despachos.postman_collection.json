@@ -1,0 +1,770 @@
+{
+  "info": {
+    "_postman_id": "9da80522-c9a0-570d-bda6-3812f1930ec0",
+    "name": "SoftwareTextil - Despachos",
+    "description": "Módulo de ventas: despachos y guías de remisión (apps/ventas/despachos).\n\nResponsable: Gamma, Fernando\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Despachos",
+      "description": "Controlador: DespachoViewSet (/api/ventas/despachos/)",
+      "item": [
+        {
+          "name": "Rechazar despacho de un pedido no pagado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar despacho de un pedido no pagado",
+                  "// GIVEN que el cliente tiene un pedido en estado «creado» (sin pago aprobado)",
+                  "// GIVEN: el cliente tiene un pedido recién generado desde su carrito",
+                  "const base = pm.variables.get('base_url');",
+                  "const auth = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_cliente') };",
+                  "const post = (path, body, cb) => pm.sendRequest({ url: base + path, method: 'POST', header: auth, body: { mode: 'raw', raw: JSON.stringify(body) } }, (e, r) => cb(r.json()));",
+                  "pm.sendRequest({ url: base + '/api/variantes/?activa=true', method: 'GET' }, (err, res) => {",
+                  "    const variantes = res.json().filter(v => (v.stock_disponible || 0) > 0);",
+                  "    variantes.sort((a, b) => b.stock_disponible - a.stock_disponible);",
+                  "    post('/api/ventas/carritos/', {}, carrito => {",
+                  "        post('/api/ventas/carritos/' + carrito.id + '/items/', { variante_id: variantes[0].id, cantidad: 1 }, () => {",
+                  "            post('/api/ventas/pedidos/', { carrito_id: carrito.id }, pedido => {",
+                  "                pm.collectionVariables.set('pedido_id', pedido.id);",
+                  "                pm.collectionVariables.set('pedido_total', pedido.total_monto);",
+                  "            });",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el cliente tiene un pedido en estado «creado» (sin pago aprobado)",
+                  "// WHEN envío POST /api/ventas/despachos/ con {pedido_id, direccion_entrega}",
+                  "// THEN el sistema responde HTTP 400 con código «pedido_no_pagado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código indica que el pedido no está pagado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('pedido_no_pagado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar despacho de un pedido no pagado\n\n- **Dado (Given):** que el cliente tiene un pedido en estado «creado» (sin pago aprobado)\n- **Cuando (When):** envío POST /api/ventas/despachos/ con {pedido_id, direccion_entrega}\n- **Entonces (Then):** el sistema responde HTTP 400 con código «pedido_no_pagado»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"direccion_entrega\": \"Av. Ejército 123, Arequipa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un cliente programe despachos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente programe despachos",
+                  "// GIVEN que soy un cliente autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado",
+                  "// WHEN envío POST /api/ventas/despachos/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente programe despachos\n\n- **Dado (Given):** que soy un cliente autenticado\n- **Cuando (When):** envío POST /api/ventas/despachos/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"direccion_entrega\": \"Av. Ejército 123, Arequipa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Programar despacho de un pedido pagado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Programar despacho de un pedido pagado",
+                  "// GIVEN que soy el encargado de inventario y el pago del pedido fue aprobado (pedido «pagado»)",
+                  "// GIVEN: el cliente pagó el pedido por Yape y el administrador aprobó el pago",
+                  "const base = pm.variables.get('base_url');",
+                  "const h = token => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get(token) });",
+                  "const pago = { pedido_id: pm.collectionVariables.get('pedido_id'), monto: pm.collectionVariables.get('pedido_total'), metodo: 'yape', referencia: 'YP-' + Date.now() };",
+                  "pm.sendRequest({ url: base + '/api/ventas/pagos/', method: 'POST', header: h('token_cliente'), body: { mode: 'raw', raw: JSON.stringify(pago) } }, (err, res) => {",
+                  "    pm.sendRequest({ url: base + '/api/ventas/pagos/' + res.json().id + '/aprobar/', method: 'POST', header: h('token_admin') }, () => {});",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el encargado de inventario y el pago del pedido fue aprobado (pedido «pagado»)",
+                  "// WHEN envío POST /api/ventas/despachos/ con {pedido_id, direccion_entrega}",
+                  "// THEN el sistema responde HTTP 201 y el despacho queda «pendiente»",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el despacho queda pendiente para el pedido\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('pendiente');",
+                  "    pm.expect(json.pedido_id).to.eql(pm.collectionVariables.get('pedido_id'));",
+                  "    pm.collectionVariables.set('despacho_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Programar despacho de un pedido pagado\n\n- **Dado (Given):** que soy el encargado de inventario y el pago del pedido fue aprobado (pedido «pagado»)\n- **Cuando (When):** envío POST /api/ventas/despachos/ con {pedido_id, direccion_entrega}\n- **Entonces (Then):** el sistema responde HTTP 201 y el despacho queda «pendiente»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"direccion_entrega\": \"Av. Ejército 123, Arequipa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar un segundo despacho para el mismo pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar un segundo despacho para el mismo pedido",
+                  "// GIVEN que el pedido ya tiene un despacho programado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el pedido ya tiene un despacho programado",
+                  "// WHEN envío POST /api/ventas/despachos/ con el mismo pedido_id",
+                  "// THEN el sistema responde HTTP 409",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar un segundo despacho para el mismo pedido\n\n- **Dado (Given):** que el pedido ya tiene un despacho programado\n- **Cuando (When):** envío POST /api/ventas/despachos/ con el mismo pedido_id\n- **Entonces (Then):** el sistema responde HTTP 409\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"direccion_entrega\": \"Otra dirección\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar un despacho",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar un despacho",
+                  "// GIVEN que existe un despacho programado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe un despacho programado",
+                  "// WHEN envío GET /api/ventas/despachos/{id}/",
+                  "// THEN el sistema responde HTTP 200 con el despacho, su pedido y su dirección de entrega",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna el despacho solicitado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('despacho_id'));",
+                  "    pm.expect(json.direccion_entrega).to.eql('Av. Ejército 123, Arequipa');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho_id}}",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar un despacho\n\n- **Dado (Given):** que existe un despacho programado\n- **Cuando (When):** envío GET /api/ventas/despachos/{id}/\n- **Entonces (Then):** el sistema responde HTTP 200 con el despacho, su pedido y su dirección de entrega\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar confirmar un despacho sin preparar",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar confirmar un despacho sin preparar",
+                  "// GIVEN que el despacho sigue «pendiente» (no fue preparado)"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el despacho sigue «pendiente» (no fue preparado)",
+                  "// WHEN envío POST /api/ventas/despachos/{id}/confirmar/ con la guía de remisión",
+                  "// THEN el sistema responde HTTP 400 con código «despacho_no_preparado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código indica que el despacho no está preparado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('despacho_no_preparado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho_id}}/confirmar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho_id}}",
+                "confirmar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar confirmar un despacho sin preparar\n\n- **Dado (Given):** que el despacho sigue «pendiente» (no fue preparado)\n- **Cuando (When):** envío POST /api/ventas/despachos/{id}/confirmar/ con la guía de remisión\n- **Entonces (Then):** el sistema responde HTTP 400 con código «despacho_no_preparado»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"T001\",\n  \"numero\": \"{{$timestamp}}\",\n  \"transportista\": \"Transportes Arequipa SAC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparar despacho",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Preparar despacho",
+                  "// GIVEN que existe un despacho «pendiente»"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe un despacho «pendiente»",
+                  "// WHEN envío POST /api/ventas/despachos/{id}/preparar/",
+                  "// THEN el sistema responde HTTP 200, el despacho queda «preparado» y registra al responsable",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el despacho queda preparado con responsable\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('preparado');",
+                  "    pm.expect(json.responsable_id).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho_id}}/preparar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho_id}}",
+                "preparar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Preparar despacho\n\n- **Dado (Given):** que existe un despacho «pendiente»\n- **Cuando (When):** envío POST /api/ventas/despachos/{id}/preparar/\n- **Entonces (Then):** el sistema responde HTTP 200, el despacho queda «preparado» y registra al responsable\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirmar despacho con guía de remisión",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Confirmar despacho con guía de remisión",
+                  "// GIVEN que el despacho está «preparado» y tengo una guía de remisión única"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el despacho está «preparado» y tengo una guía de remisión única",
+                  "// WHEN envío POST /api/ventas/despachos/{id}/confirmar/ con {serie, numero, transportista}",
+                  "// THEN el sistema responde HTTP 200 y el despacho queda «confirmado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el despacho queda confirmado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('confirmado');",
+                  "    pm.expect(json.fecha_confirmacion).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho_id}}/confirmar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho_id}}",
+                "confirmar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Confirmar despacho con guía de remisión\n\n- **Dado (Given):** que el despacho está «preparado» y tengo una guía de remisión única\n- **Cuando (When):** envío POST /api/ventas/despachos/{id}/confirmar/ con {serie, numero, transportista}\n- **Entonces (Then):** el sistema responde HTTP 200 y el despacho queda «confirmado»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serie\": \"T001\",\n  \"numero\": \"{{$timestamp}}\",\n  \"transportista\": \"Transportes Arequipa SAC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar cancelar un despacho confirmado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar cancelar un despacho confirmado",
+                  "// GIVEN que el despacho ya fue confirmado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el despacho ya fue confirmado",
+                  "// WHEN envío POST /api/ventas/despachos/{id}/cancelar/",
+                  "// THEN el sistema responde HTTP 409 con código «despacho_confirmado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Y el código indica que ya estaba confirmado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('despacho_confirmado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho_id}}/cancelar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho_id}}",
+                "cancelar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar cancelar un despacho confirmado\n\n- **Dado (Given):** que el despacho ya fue confirmado\n- **Cuando (When):** envío POST /api/ventas/despachos/{id}/cancelar/\n- **Entonces (Then):** el sistema responde HTTP 409 con código «despacho_confirmado»\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Listar despachos como administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar despachos como administrador",
+                  "// GIVEN que soy administrador y existen despachos registrados"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y existen despachos registrados",
+                  "// WHEN envío GET /api/ventas/despachos/",
+                  "// THEN el sistema responde HTTP 200 e incluye el despacho confirmado",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y la lista incluye el despacho confirmado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const d = json.find(x => x.id === pm.collectionVariables.get('despacho_id'));",
+                  "    pm.expect(d, 'despacho en la lista').to.exist;",
+                  "    pm.expect(d.estado).to.eql('confirmado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar despachos como administrador\n\n- **Dado (Given):** que soy administrador y existen despachos registrados\n- **Cuando (When):** envío GET /api/ventas/despachos/\n- **Entonces (Then):** el sistema responde HTTP 200 e incluye el despacho confirmado\n\nRol: Administrador"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}

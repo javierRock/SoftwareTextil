@@ -2,6 +2,7 @@ import pytest
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.management import call_command
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.usuarios.infrastructure.models import (
     IntentoLoginModel,
@@ -282,3 +283,87 @@ def test_comando_crear_admin_prepara_acceso_inicial(
     usuario = UsuarioModel.objects.get(username="admin")
     assert usuario.rol == rol_admin
     assert check_password(CLAVE, usuario.password_hash)
+
+
+def test_login_entrega_jwt_firmado_con_sesion_y_rol(
+    api_client: APIClient,
+    rol_cliente: RolModel,
+) -> None:
+    usuario = crear_usuario("carlos", rol_cliente)
+
+    datos = login(api_client, "carlos").data
+
+    claims = AccessToken(datos["access"])
+    sesion = SesionModel.objects.get(token=datos["token"])
+    assert datos["token"] == datos["access"]
+    assert claims["sid"] == str(sesion.id)
+    assert claims["usuario_id"] == str(usuario.id)
+    assert claims["rol"] == "Cliente"
+    assert datos["refresh"]
+
+
+def test_refresh_entrega_nuevo_acceso_que_autentica(
+    api_client: APIClient,
+    rol_cliente: RolModel,
+) -> None:
+    crear_usuario("carlos", rol_cliente)
+    datos = login(api_client, "carlos").data
+
+    renovado = api_client.post(
+        "/api/auth/refresh/", {"refresh": datos["refresh"]}, format="json"
+    )
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {renovado.data['token']}")
+
+    assert renovado.status_code == 200
+    assert renovado.data["token"] != datos["token"]
+    assert api_client.get("/api/auth/perfil/").status_code == 200
+
+
+def test_refresh_rechaza_sesion_cerrada_por_logout(
+    api_client: APIClient,
+    rol_cliente: RolModel,
+) -> None:
+    crear_usuario("carlos", rol_cliente)
+    datos = login(api_client, "carlos").data
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {datos['token']}")
+    api_client.post("/api/auth/logout/", {}, format="json")
+
+    api_client.credentials()
+    response = api_client.post(
+        "/api/auth/refresh/", {"refresh": datos["refresh"]}, format="json"
+    )
+
+    assert response.status_code == 401
+
+
+def test_refresh_con_token_invalido_responde_401(api_client: APIClient) -> None:
+    response = api_client.post(
+        "/api/auth/refresh/", {"refresh": "no-es-un-jwt"}, format="json"
+    )
+
+    assert response.status_code == 401
+
+
+def test_jwt_alterado_responde_401(
+    api_client: APIClient,
+    rol_cliente: RolModel,
+) -> None:
+    usuario = crear_usuario("carlos", rol_cliente)
+    token = autenticar(api_client, usuario)
+    cabecera, carga, firma = token.split(".")
+    api_client.credentials(
+        HTTP_AUTHORIZATION=f"Bearer {cabecera}.{carga}.{firma[::-1]}"
+    )
+
+    assert api_client.get("/api/auth/perfil/").status_code == 401
+
+
+def test_usuario_desactivado_pierde_acceso_con_su_jwt(
+    api_client: APIClient,
+    rol_cliente: RolModel,
+) -> None:
+    usuario = crear_usuario("carlos", rol_cliente)
+    autenticar(api_client, usuario)
+    UsuarioModel.objects.filter(id=usuario.id).update(estado="inactivo")
+
+    assert api_client.get("/api/auth/perfil/").status_code == 401

@@ -5,6 +5,7 @@ from typing import ClassVar
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Prefetch, Q
 from django.http import Http404
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import SAFE_METHODS, AllowAny
@@ -33,6 +34,7 @@ from apps.catalogo.presentation.serializers import (
     VarianteCatalogoSerializer,
 )
 from apps.compartido.domain.enums import EstadoPrenda
+from apps.compartido.presentation.esquema import ID_PATH
 from apps.usuarios.presentation.permissions import EsAdministrador
 
 
@@ -54,13 +56,40 @@ def _es_administrador(request) -> bool:
 class LecturaPublicaEscrituraAdministradorMixin:
     def get_permissions(self):
         clases = (
-            [AllowAny]
-            if self.request.method in SAFE_METHODS
-            else [EsAdministrador]
+            [AllowAny] if self.request.method in SAFE_METHODS else [EsAdministrador]
         )
         return [clase() for clase in clases]
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Buscar prendas", parameters=[BuscarPrendasSerializer]),
+    retrieve=extend_schema(summary="Consultar una prenda", parameters=[ID_PATH]),
+    create=extend_schema(
+        summary="Crear prenda con variantes",
+        request=CrearPrendaSerializer,
+        responses={
+            201: PrendaSerializer,
+            400: OpenApiResponse(description="Datos invalidos"),
+        },
+    ),
+    update=extend_schema(
+        summary="Reemplazar datos de una prenda",
+        request=ActualizarPrendaSerializer,
+        parameters=[ID_PATH],
+    ),
+    partial_update=extend_schema(
+        summary="Actualizar parcialmente una prenda",
+        request=ActualizarPrendaSerializer,
+        parameters=[ID_PATH],
+    ),
+    activar=extend_schema(
+        summary="Publicar prenda", request=None, parameters=[ID_PATH]
+    ),
+    desactivar=extend_schema(
+        summary="Retirar prenda", request=None, parameters=[ID_PATH]
+    ),
+)
+@extend_schema(tags=["prendas"])
 class PrendaViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     ManejoErroresCatalogoMixin,
@@ -184,6 +213,13 @@ class PrendaViewSet(
         return Response(self.get_serializer(model).data, status=status.HTTP_200_OK)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar variantes", parameters=[FiltrarVariantesSerializer]
+    ),
+    retrieve=extend_schema(summary="Consultar una variante", parameters=[ID_PATH]),
+)
+@extend_schema(tags=["variantes"])
 class VarianteViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     viewsets.ModelViewSet,
@@ -228,6 +264,34 @@ class VarianteViewSet(
             raise Http404 from exc
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar categorias", responses=CategoriaSerializer(many=True)
+    ),
+    retrieve=extend_schema(
+        summary="Consultar una categoria",
+        parameters=[ID_PATH],
+        responses=CategoriaSerializer,
+    ),
+    create=extend_schema(
+        summary="Crear categoria",
+        request=CrearCategoriaSerializer,
+        responses={201: CategoriaSerializer},
+    ),
+    update=extend_schema(
+        summary="Reemplazar categoria",
+        request=ActualizarCategoriaSerializer,
+        parameters=[ID_PATH],
+        responses=CategoriaSerializer,
+    ),
+    partial_update=extend_schema(
+        summary="Actualizar categoria",
+        request=ActualizarCategoriaSerializer,
+        parameters=[ID_PATH],
+        responses=CategoriaSerializer,
+    ),
+)
+@extend_schema(tags=["categorias"])
 class CategoriaViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     ManejoErroresCatalogoMixin,
@@ -271,6 +335,46 @@ class CategoriaViewSet(
         return Response(CategoriaSerializer(categoria).data)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar tipos de producto", responses=TipoProductoSerializer(many=True)
+    ),
+    retrieve=extend_schema(
+        summary="Consultar tipo de producto",
+        parameters=[ID_PATH],
+        responses=TipoProductoSerializer,
+    ),
+    create=extend_schema(
+        summary="Crear tipo de producto",
+        request=CrearTipoProductoSerializer,
+        responses={201: TipoProductoSerializer},
+    ),
+    update=extend_schema(
+        summary="Reemplazar tipo de producto",
+        request=ActualizarTipoProductoSerializer,
+        parameters=[ID_PATH],
+        responses=TipoProductoSerializer,
+    ),
+    partial_update=extend_schema(
+        summary="Actualizar tipo de producto",
+        request=ActualizarTipoProductoSerializer,
+        parameters=[ID_PATH],
+        responses=TipoProductoSerializer,
+    ),
+    activar=extend_schema(
+        summary="Activar tipo de producto",
+        request=None,
+        parameters=[ID_PATH],
+        responses=TipoProductoSerializer,
+    ),
+    desactivar=extend_schema(
+        summary="Desactivar tipo de producto",
+        request=None,
+        parameters=[ID_PATH],
+        responses=TipoProductoSerializer,
+    ),
+)
+@extend_schema(tags=["tipos-producto"])
 class TipoProductoViewSet(
     LecturaPublicaEscrituraAdministradorMixin,
     ManejoErroresCatalogoMixin,

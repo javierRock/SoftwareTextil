@@ -1,0 +1,989 @@
+{
+  "info": {
+    "_postman_id": "a1b7a355-b141-5bc4-8766-c6cc948c536b",
+    "name": "SoftwareTextil - Inventario",
+    "description": "Módulo de inventario: stock por variante, movimientos y reportes (apps/inventario).\n\nResponsable: Condori Pallardel, Alejandro\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Consulta de stock",
+      "description": "Controlador: StockViewSet (/api/stock/)",
+      "item": [
+        {
+          "name": "Listar stock como encargado de inventario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar stock como encargado de inventario",
+                  "// GIVEN que soy el encargado de inventario autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el encargado de inventario autenticado",
+                  "// WHEN envío GET /api/stock/",
+                  "// THEN el sistema responde HTTP 200 y en cada registro cantidad_disponible = cantidad_actual − cantidad_reservada",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el disponible es actual menos reservado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(s => pm.expect(s.cantidad_disponible).to.eql(s.cantidad_actual - s.cantidad_reservada));",
+                  "    pm.collectionVariables.set('stock_id', json[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar stock como encargado de inventario\n\n- **Dado (Given):** que soy el encargado de inventario autenticado\n- **Cuando (When):** envío GET /api/stock/\n- **Entonces (Then):** el sistema responde HTTP 200 y en cada registro cantidad_disponible = cantidad_actual − cantidad_reservada\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un cliente consulte el stock",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente consulte el stock",
+                  "// GIVEN que soy un cliente autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado",
+                  "// WHEN envío GET /api/stock/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente consulte el stock\n\n- **Dado (Given):** que soy un cliente autenticado\n- **Cuando (When):** envío GET /api/stock/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar un registro de stock",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar un registro de stock",
+                  "// GIVEN que existe un registro de stock"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe un registro de stock",
+                  "// WHEN envío GET /api/stock/{id}/",
+                  "// THEN el sistema responde HTTP 200 con ese registro",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna el stock solicitado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('stock_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/{{stock_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "{{stock_id}}",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar un registro de stock\n\n- **Dado (Given):** que existe un registro de stock\n- **Cuando (When):** envío GET /api/stock/{id}/\n- **Entonces (Then):** el sistema responde HTTP 200 con ese registro\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Listar variantes bajo stock mínimo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar variantes bajo stock mínimo",
+                  "// GIVEN que soy el encargado de inventario"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el encargado de inventario",
+                  "// WHEN envío GET /api/stock/bajo-minimo/",
+                  "// THEN el sistema responde HTTP 200 y cada alerta indica cuánto falta para el mínimo",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y cada variante reporta un faltante positivo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('array');",
+                  "    json.forEach(a => pm.expect(a.faltante).to.be.above(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/bajo-minimo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "bajo-minimo",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar variantes bajo stock mínimo\n\n- **Dado (Given):** que soy el encargado de inventario\n- **Cuando (When):** envío GET /api/stock/bajo-minimo/\n- **Entonces (Then):** el sistema responde HTTP 200 y cada alerta indica cuánto falta para el mínimo\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Resumen de stock por categoría",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Resumen de stock por categoría",
+                  "// GIVEN que soy el encargado de inventario"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el encargado de inventario",
+                  "// WHEN envío GET /api/stock/por-categoria/",
+                  "// THEN el sistema responde HTTP 200 con el total de unidades por categoría",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y cada categoría informa su cantidad total\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(c => pm.expect(c.cantidad_total).to.be.a('number'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/por-categoria/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "por-categoria",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Resumen de stock por categoría\n\n- **Dado (Given):** que soy el encargado de inventario\n- **Cuando (When):** envío GET /api/stock/por-categoria/\n- **Entonces (Then):** el sistema responde HTTP 200 con el total de unidades por categoría\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Movimientos de stock",
+      "description": "Controlador: StockViewSet ingresos/salidas/ajustes y MovimientoViewSet (/api/movimientos/)",
+      "item": [
+        {
+          "name": "Registrar ingreso de mercadería",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Registrar ingreso de mercadería",
+                  "// GIVEN que existe stock para una variante y conozco su cantidad actual",
+                  "// GIVEN: un registro de stock existente y su cantidad actual",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/stock/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_inventario') } }, (err, res) => {",
+                  "    const stocks = res.json().sort((a, b) => b.cantidad_disponible - a.cantidad_disponible);",
+                  "    pm.collectionVariables.set('stock_id', stocks[0].id);",
+                  "    pm.collectionVariables.set('stock_variante_id', stocks[0].variante_id);",
+                  "    pm.collectionVariables.set('stock_actual', stocks[0].cantidad_actual);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe stock para una variante y conozco su cantidad actual",
+                  "// WHEN envío POST /api/stock/ingresos/ con {variante_id, cantidad: 5, motivo}",
+                  "// THEN el sistema responde HTTP 201, registra un movimiento «ingreso» y la cantidad actual aumenta en 5",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y se registra un movimiento de tipo ingreso\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.tipo).to.eql('ingreso');",
+                  "    pm.expect(json.cantidad).to.eql(5);",
+                  "});",
+                  "// AND el stock actual aumentó en 5 unidades",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/stock/' + pm.collectionVariables.get('stock_id') + '/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_inventario') } }, (err, res) => {",
+                  "    pm.test('Y la cantidad actual aumenta en 5', () =>",
+                  "        pm.expect(res.json().cantidad_actual).to.eql(Number(pm.collectionVariables.get('stock_actual')) + 5));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/ingresos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "ingresos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Registrar ingreso de mercadería\n\n- **Dado (Given):** que existe stock para una variante y conozco su cantidad actual\n- **Cuando (When):** envío POST /api/stock/ingresos/ con {variante_id, cantidad: 5, motivo}\n- **Entonces (Then):** el sistema responde HTTP 201, registra un movimiento «ingreso» y la cantidad actual aumenta en 5\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{stock_variante_id}}\",\n  \"cantidad\": 5,\n  \"motivo\": \"Compra a proveedor (BDD)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar salida mayor al stock disponible",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar salida mayor al stock disponible",
+                  "// GIVEN que la variante tiene menos unidades disponibles que las solicitadas"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que la variante tiene menos unidades disponibles que las solicitadas",
+                  "// WHEN envío POST /api/stock/salidas/ con cantidad 999999",
+                  "// THEN el sistema responde HTTP 400 y el stock no cambia",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y se explica el motivo del rechazo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/salidas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "salidas",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar salida mayor al stock disponible\n\n- **Dado (Given):** que la variante tiene menos unidades disponibles que las solicitadas\n- **Cuando (When):** envío POST /api/stock/salidas/ con cantidad 999999\n- **Entonces (Then):** el sistema responde HTTP 400 y el stock no cambia\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{stock_variante_id}}\",\n  \"cantidad\": 999999,\n  \"motivo\": \"Salida imposible (BDD)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar ingreso con cantidad cero",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar ingreso con cantidad cero",
+                  "// GIVEN que envío un ingreso con cantidad 0"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que envío un ingreso con cantidad 0",
+                  "// WHEN envío POST /api/stock/ingresos/",
+                  "// THEN el sistema responde HTTP 400 con el error en «cantidad»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el error se reporta en cantidad\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('cantidad');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/ingresos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "ingresos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar ingreso con cantidad cero\n\n- **Dado (Given):** que envío un ingreso con cantidad 0\n- **Cuando (When):** envío POST /api/stock/ingresos/\n- **Entonces (Then):** el sistema responde HTTP 400 con el error en «cantidad»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{stock_variante_id}}\",\n  \"cantidad\": 0,\n  \"motivo\": \"Cero\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajustar stock por inventario físico",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Ajustar stock por inventario físico",
+                  "// GIVEN que el conteo físico difiere en +1 unidad de la cantidad registrada",
+                  "// GIVEN: un registro de stock existente y su cantidad actual",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/stock/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_inventario') } }, (err, res) => {",
+                  "    const stocks = res.json().sort((a, b) => b.cantidad_disponible - a.cantidad_disponible);",
+                  "    pm.collectionVariables.set('stock_id', stocks[0].id);",
+                  "    pm.collectionVariables.set('stock_variante_id', stocks[0].variante_id);",
+                  "    pm.collectionVariables.set('stock_actual', stocks[0].cantidad_actual);",
+                  "    // AND el conteo físico arroja una unidad más",
+                  "    pm.collectionVariables.set('nueva_cantidad', stocks[0].cantidad_actual + 1);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el conteo físico difiere en +1 unidad de la cantidad registrada",
+                  "// WHEN envío POST /api/stock/ajustes/ con {variante_id, nueva_cantidad, motivo}",
+                  "// THEN el sistema responde HTTP 201 y registra un movimiento «ajuste»",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y se registra un movimiento de tipo ajuste\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.tipo).to.eql('ajuste');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/ajustes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "ajustes",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Ajustar stock por inventario físico\n\n- **Dado (Given):** que el conteo físico difiere en +1 unidad de la cantidad registrada\n- **Cuando (When):** envío POST /api/stock/ajustes/ con {variante_id, nueva_cantidad, motivo}\n- **Entonces (Then):** el sistema responde HTTP 201 y registra un movimiento «ajuste»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{stock_variante_id}}\",\n  \"nueva_cantidad\": \"{{nueva_cantidad}}\",\n  \"motivo\": \"Conteo físico (BDD)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar ajuste que no cambia la cantidad",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar ajuste que no cambia la cantidad",
+                  "// GIVEN que la nueva cantidad es igual a la cantidad actual",
+                  "// GIVEN: un registro de stock existente y su cantidad actual",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/stock/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_inventario') } }, (err, res) => {",
+                  "    const stocks = res.json().sort((a, b) => b.cantidad_disponible - a.cantidad_disponible);",
+                  "    pm.collectionVariables.set('stock_id', stocks[0].id);",
+                  "    pm.collectionVariables.set('stock_variante_id', stocks[0].variante_id);",
+                  "    pm.collectionVariables.set('stock_actual', stocks[0].cantidad_actual);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que la nueva cantidad es igual a la cantidad actual",
+                  "// WHEN envío POST /api/stock/ajustes/",
+                  "// THEN el sistema responde HTTP 400 «El ajuste debe modificar la cantidad actual»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y se explica que el ajuste debe modificar la cantidad\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error).to.include('modificar');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/ajustes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "ajustes",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar ajuste que no cambia la cantidad\n\n- **Dado (Given):** que la nueva cantidad es igual a la cantidad actual\n- **Cuando (When):** envío POST /api/stock/ajustes/\n- **Entonces (Then):** el sistema responde HTTP 400 «El ajuste debe modificar la cantidad actual»\n\nRol: Encargado de inventario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variante_id\": \"{{stock_variante_id}}\",\n  \"nueva_cantidad\": \"{{stock_actual}}\",\n  \"motivo\": \"Sin cambio (BDD)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar historial de movimientos de un stock",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar historial de movimientos de un stock",
+                  "// GIVEN que el stock tiene movimientos registrados"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el stock tiene movimientos registrados",
+                  "// WHEN envío GET /api/movimientos/?stock_id={id}",
+                  "// THEN el sistema responde HTTP 200 y todos los movimientos pertenecen a ese stock",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y todos los movimientos son del stock consultado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.empty;",
+                  "    json.forEach(m => pm.expect(m.stock_id).to.eql(pm.collectionVariables.get('stock_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/movimientos/?stock_id={{stock_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "stock_id",
+                  "value": "{{stock_id}}"
+                }
+              ]
+            },
+            "description": "**Escenario:** Consultar historial de movimientos de un stock\n\n- **Dado (Given):** que el stock tiene movimientos registrados\n- **Cuando (When):** envío GET /api/movimientos/?stock_id={id}\n- **Entonces (Then):** el sistema responde HTTP 200 y todos los movimientos pertenecen a ese stock\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Exigir stock_id al consultar movimientos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Exigir stock_id al consultar movimientos",
+                  "// GIVEN que no indico el stock a consultar"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que no indico el stock a consultar",
+                  "// WHEN envío GET /api/movimientos/",
+                  "// THEN el sistema responde HTTP 400",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/movimientos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Exigir stock_id al consultar movimientos\n\n- **Dado (Given):** que no indico el stock a consultar\n- **Cuando (When):** envío GET /api/movimientos/\n- **Entonces (Then):** el sistema responde HTTP 400\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Reportes de inventario",
+      "description": "Controlador: StockViewSet.reporte (/api/stock/reporte/)",
+      "item": [
+        {
+          "name": "Descargar reporte de inventario en Excel",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Descargar reporte de inventario en Excel",
+                  "// GIVEN que soy el encargado de inventario"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el encargado de inventario",
+                  "// WHEN envío GET /api/stock/reporte/?formato=xlsx",
+                  "// THEN el sistema responde HTTP 200 con un archivo .xlsx adjunto",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el archivo es una hoja de cálculo adjunta\", function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.xlsx');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/reporte/?formato=xlsx",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "reporte",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "formato",
+                  "value": "xlsx"
+                }
+              ]
+            },
+            "description": "**Escenario:** Descargar reporte de inventario en Excel\n\n- **Dado (Given):** que soy el encargado de inventario\n- **Cuando (When):** envío GET /api/stock/reporte/?formato=xlsx\n- **Entonces (Then):** el sistema responde HTTP 200 con un archivo .xlsx adjunto\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar formato de reporte no soportado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar formato de reporte no soportado",
+                  "// GIVEN que solicito un formato distinto de pdf o xlsx"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que solicito un formato distinto de pdf o xlsx",
+                  "// WHEN envío GET /api/stock/reporte/?formato=csv",
+                  "// THEN el sistema responde HTTP 400",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stock/reporte/?formato=csv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "reporte",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "formato",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "**Escenario:** Rechazar formato de reporte no soportado\n\n- **Dado (Given):** que solicito un formato distinto de pdf o xlsx\n- **Cuando (When):** envío GET /api/stock/reporte/?formato=csv\n- **Entonces (Then):** el sistema responde HTTP 400\n\nRol: Encargado de inventario"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}

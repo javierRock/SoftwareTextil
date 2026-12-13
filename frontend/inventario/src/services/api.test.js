@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { apiUrl, download, request } from './api.js';
+import { apiUrl, download, request, SESSION_KEY } from './api.js';
 
 test('apiUrl conserva ruta y omite filtros vacíos', () => {
   const url = apiUrl('/api/stock/por-categoria/', { categoria_id: 'cat-1', texto: '' }, 'http://localhost:8000');
@@ -66,4 +66,53 @@ test('download devuelve blob y nombre de Content-Disposition', async (t) => {
   const result = await download('/api/stock/reporte/', { baseUrl: 'http://localhost:8000' });
   assert.equal(result.filename, 'reporte.xlsx');
   assert.equal(await result.blob.text(), 'archivo');
+});
+
+function fakeWindow(t, session) {
+  const store = new Map([[SESSION_KEY, JSON.stringify(session)]]);
+  const original = globalThis.window;
+  globalThis.window = {
+    location: { origin: 'http://localhost:8000' },
+    localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+      removeItem: (key) => store.delete(key),
+    },
+    dispatchEvent: () => true,
+  };
+  t.after(() => { globalThis.window = original; });
+  return store;
+}
+
+test('request renueva el JWT vencido y reintenta una vez', async (t) => {
+  const store = fakeWindow(t, { token: 'acceso-viejo', refresh: 'renovacion' });
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push([url.pathname, options.headers.Authorization, options.body]);
+    if (url.pathname === '/api/auth/refresh/') {
+      return new Response('{"token":"acceso-nuevo","access":"acceso-nuevo"}', { headers: { 'content-type': 'application/json' } });
+    }
+    if (options.headers.Authorization === 'Bearer acceso-viejo') return new Response(null, { status: 401 });
+    return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
+  };
+
+  assert.deepEqual(await request('/api/auth/perfil/'), { ok: true });
+  assert.deepEqual(calls, [
+    ['/api/auth/perfil/', 'Bearer acceso-viejo', undefined],
+    ['/api/auth/refresh/', undefined, '{"refresh":"renovacion"}'],
+    ['/api/auth/perfil/', 'Bearer acceso-nuevo', undefined],
+  ]);
+  assert.equal(JSON.parse(store.get(SESSION_KEY)).token, 'acceso-nuevo');
+});
+
+test('request cierra la sesión si la renovación también falla', async (t) => {
+  const store = fakeWindow(t, { token: 'acceso-viejo', refresh: 'renovacion-revocada' });
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response('{"error":"La sesion fue cerrada"}', { status: 401, headers: { 'content-type': 'application/json' } });
+
+  await assert.rejects(request('/api/auth/perfil/'), (error) => error.status === 401);
+  assert.equal(store.has(SESSION_KEY), false);
 });

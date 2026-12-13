@@ -10,6 +10,7 @@ from apps.usuarios.presentation.views import (
     LogoutView,
     PerfilView,
     RegistroView,
+    RenovarTokenView,
     RolViewSet,
     UsuarioViewSet,
 )
@@ -20,6 +21,7 @@ router.register(r"roles", RolViewSet, basename="roles")
 
 urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="login"),
+    path("auth/refresh/", RenovarTokenView.as_view(), name="refresh"),
     path("auth/registro/", RegistroView.as_view(), name="registro"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
     path("auth/perfil/", PerfilView.as_view(), name="perfil"),

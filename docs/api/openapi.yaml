@@ -1,0 +1,3624 @@
+openapi: 3.0.3
+info:
+  title: SoftwareTextil API
+  version: 1.0.0
+  description: 'API REST del monolito modular SoftwareTextil (Django REST Framework).
+    Modulos: usuarios, catalogo, inventario y ventas (carrito, pedidos, pagos y despachos).
+    Autenticacion: Bearer JWT obtenido en /api/auth/login/ y renovado en /api/auth/refresh/.'
+paths:
+  /api/auth/cambiar-password/:
+    post:
+      operationId: auth_cambiar_password_create
+      summary: Cambiar mi contrasena y cerrar mis otras sesiones
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/cerrar-otras-sesiones/:
+    post:
+      operationId: auth_cerrar_otras_sesiones_create
+      summary: Cerrar mis otras sesiones
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          description: Falta el token JWT o es invalido.
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      summary: Iniciar sesion y obtener JWT
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionJWT'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      summary: Cerrar la sesion actual (revoca el JWT)
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          description: Falta el token JWT o es invalido.
+  /api/auth/perfil/:
+    get:
+      operationId: auth_perfil_retrieve
+      summary: Consultar mi perfil
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '401':
+          description: Falta el token JWT o es invalido.
+    patch:
+      operationId: auth_perfil_partial_update
+      summary: Actualizar mi perfil
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: Canjea el token de renovacion por un nuevo token de acceso JWT.
+      summary: Renovar el JWT de acceso
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenovarTokenRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenovarTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenovarTokenRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRenovado'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/registro/:
+    post:
+      operationId: auth_registro_create
+      summary: Registrar un cliente
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioRegistrado'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/categorias/:
+    get:
+      operationId: categorias_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Listar categorias
+      tags:
+      - categorias
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+          description: ''
+    post:
+      operationId: categorias_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Crear categoria
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+  /api/categorias/{id}/:
+    get:
+      operationId: categorias_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Consultar una categoria
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - categorias
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+    put:
+      operationId: categorias_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Reemplazar categoria
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+    patch:
+      operationId: categorias_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Actualizar categoria
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+  /api/movimientos/:
+    get:
+      operationId: movimientos_list
+      summary: Movimientos de un stock
+      parameters:
+      - in: query
+        name: stock_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - movimientos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/prendas/:
+    get:
+      operationId: prendas_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Buscar prendas
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type: string
+          maxLength: 36
+      - in: query
+        name: estado
+        schema:
+          enum:
+          - activa
+          - inactiva
+          - ''
+          type: string
+        description: |-
+          * `activa` - activa
+          * `inactiva` - inactiva
+      - in: query
+        name: texto
+        schema:
+          type: string
+      - in: query
+        name: tipo_producto_id
+        schema:
+          type: string
+          maxLength: 36
+      tags:
+      - prendas
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prenda'
+          description: ''
+    post:
+      operationId: prendas_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Crear prenda con variantes
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '400':
+          description: Datos invalidos
+  /api/prendas/{id}/:
+    get:
+      operationId: prendas_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Consultar una prenda
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - prendas
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+    put:
+      operationId: prendas_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Reemplazar datos de una prenda
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+    patch:
+      operationId: prendas_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Actualizar parcialmente una prenda
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+  /api/prendas/{id}/activar/:
+    post:
+      operationId: prendas_activar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Publicar prenda
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - prendas
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+  /api/prendas/{id}/desactivar/:
+    post:
+      operationId: prendas_desactivar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Retirar prenda
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - prendas
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+  /api/roles/:
+    get:
+      operationId: roles_list
+      summary: Listar roles
+      tags:
+      - roles
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rol'
+          description: ''
+    post:
+      operationId: roles_create
+      summary: Crear rol
+      tags:
+      - roles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rol'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/roles/{id}/:
+    get:
+      operationId: roles_retrieve
+      summary: Consultar un rol
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - roles
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rol'
+          description: ''
+  /api/stock/:
+    get:
+      operationId: stock_list
+      summary: Listar stock
+      tags:
+      - stock
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stock'
+          description: ''
+    post:
+      operationId: stock_create
+      summary: Registrar stock inicial de una variante
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/stock/{id}/:
+    get:
+      operationId: stock_retrieve
+      summary: Consultar stock
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - stock
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/stock/ajustes/:
+    post:
+      operationId: stock_ajustes_create
+      summary: Ajustar stock a una cantidad
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/stock/bajo-minimo/:
+    get:
+      operationId: stock_bajo_minimo_list
+      summary: Variantes con stock bajo el minimo
+      tags:
+      - stock
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarianteStockBajoMinimo'
+          description: ''
+  /api/stock/ingresos/:
+    post:
+      operationId: stock_ingresos_create
+      summary: Registrar ingreso de mercaderia
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/stock/por-categoria/:
+    get:
+      operationId: stock_por_categoria_list
+      summary: Stock agrupado por categoria y prenda
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaStockAgrupada'
+          description: ''
+  /api/stock/reporte/:
+    get:
+      operationId: stock_reporte_retrieve
+      summary: Descargar reporte de inventario (PDF o XLSX)
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type: string
+          nullable: true
+      - in: query
+        name: formato
+        schema:
+          enum:
+          - pdf
+          - xlsx
+          type: string
+          minLength: 1
+        description: |-
+          * `pdf` - pdf
+          * `xlsx` - xlsx
+        required: true
+      tags:
+      - stock
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/stock/salidas/:
+    post:
+      operationId: stock_salidas_create
+      summary: Registrar salida de mercaderia
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/tipos-producto/:
+    get:
+      operationId: tipos_producto_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Listar tipos de producto
+      tags:
+      - tipos-producto
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TipoProducto'
+          description: ''
+    post:
+      operationId: tipos_producto_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Crear tipo de producto
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+  /api/tipos-producto/{id}/:
+    get:
+      operationId: tipos_producto_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Consultar tipo de producto
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+    put:
+      operationId: tipos_producto_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Reemplazar tipo de producto
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+    patch:
+      operationId: tipos_producto_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Actualizar tipo de producto
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+  /api/tipos-producto/{id}/activar/:
+    post:
+      operationId: tipos_producto_activar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Activar tipo de producto
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+  /api/tipos-producto/{id}/desactivar/:
+    post:
+      operationId: tipos_producto_desactivar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      summary: Desactivar tipo de producto
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+  /api/usuarios/:
+    get:
+      operationId: usuarios_list
+      summary: Listar usuarios
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Usuario'
+          description: ''
+    post:
+      operationId: usuarios_create
+      summary: Crear usuario con rol
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/usuarios/{id}/:
+    get:
+      operationId: usuarios_retrieve
+      summary: Consultar un usuario
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+  /api/usuarios/{id}/activar/:
+    post:
+      operationId: usuarios_activar_create
+      summary: Activar usuario
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/usuarios/{id}/desactivar/:
+    post:
+      operationId: usuarios_desactivar_create
+      summary: Desactivar usuario y revocar sus sesiones
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/variantes/:
+    get:
+      operationId: variantes_list
+      summary: Listar variantes
+      parameters:
+      - in: query
+        name: activa
+        schema:
+          type: boolean
+          nullable: true
+      - in: query
+        name: prenda_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - variantes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+    post:
+      operationId: variantes_create
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+  /api/variantes/{id}/:
+    get:
+      operationId: variantes_retrieve
+      summary: Consultar una variante
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - variantes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+    put:
+      operationId: variantes_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+    patch:
+      operationId: variantes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+    delete:
+      operationId: variantes_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/ventas/carritos/:
+    get:
+      operationId: ventas_carritos_list
+      summary: Listar mis carritos
+      tags:
+      - carrito
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Carrito'
+          description: ''
+    post:
+      operationId: ventas_carritos_create
+      summary: Crear carrito
+      tags:
+      - carrito
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/carritos/{id}/:
+    get:
+      operationId: ventas_carritos_retrieve
+      summary: Consultar carrito
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - carrito
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/carritos/{id}/items/:
+    post:
+      operationId: ventas_carritos_items_create
+      summary: Agregar una variante al carrito
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - carrito
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+    delete:
+      operationId: ventas_carritos_items_destroy
+      summary: Quitar una variante del carrito
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - carrito
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/despachos/:
+    get:
+      operationId: ventas_despachos_list
+      summary: Listar despachos
+      tags:
+      - despachos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Despacho'
+          description: ''
+    post:
+      operationId: ventas_despachos_create
+      summary: Programar despacho de un pedido pagado
+      tags:
+      - despachos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/despachos/{id}/:
+    get:
+      operationId: ventas_despachos_retrieve
+      summary: Consultar despacho
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - despachos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/despachos/{id}/cancelar/:
+    post:
+      operationId: ventas_despachos_cancelar_create
+      summary: Cancelar despacho
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - despachos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/despachos/{id}/confirmar/:
+    post:
+      operationId: ventas_despachos_confirmar_create
+      summary: Confirmar despacho con guia de remision
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - despachos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/despachos/{id}/preparar/:
+    post:
+      operationId: ventas_despachos_preparar_create
+      summary: Preparar despacho
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - despachos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pagos/:
+    get:
+      operationId: ventas_pagos_list
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      summary: Listar pagos paginados
+      parameters:
+      - in: query
+        name: pagina
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: pedido_id
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 36
+      - in: query
+        name: tamano
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+      tags:
+      - pagos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaginaPagos'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+    post:
+      operationId: ventas_pagos_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      summary: Registrar pago de un pedido
+      tags:
+      - pagos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pagos/{id}/:
+    get:
+      operationId: ventas_pagos_retrieve
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      summary: Consultar pago
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - pagos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pagos/{id}/aprobar/:
+    post:
+      operationId: ventas_pagos_aprobar_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      summary: Aprobar pago (el pedido pasa a pagado)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - pagos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pagos/{id}/rechazar/:
+    post:
+      operationId: ventas_pagos_rechazar_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      summary: Rechazar pago
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - pagos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pedidos/:
+    get:
+      operationId: ventas_pedidos_list
+      summary: Listar pedidos (el cliente ve solo los suyos)
+      parameters:
+      - in: query
+        name: cliente_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pedidos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pedido'
+          description: ''
+    post:
+      operationId: ventas_pedidos_create
+      summary: Generar pedido desde el carrito
+      tags:
+      - pedidos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pedidos/{id}/:
+    get:
+      operationId: ventas_pedidos_retrieve
+      summary: Consultar pedido
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - pedidos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+  /api/ventas/pedidos/{id}/cancelar/:
+    post:
+      operationId: ventas_pedidos_cancelar_create
+      summary: Cancelar pedido pendiente de pago
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Identificador UUID del recurso.
+        required: true
+      tags:
+      - pedidos
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCodigo'
+          description: ''
+components:
+  schemas:
+    ActualizarCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+      required:
+      - descripcion
+      - nombre
+    ActualizarPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 36
+        imagen:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - categoria_id
+      - descripcion
+      - nombre
+      - precio_moneda
+      - precio_monto
+      - tipo_producto_id
+    ActualizarTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - atributos_base
+      - nombre
+    AgregarItemRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          minLength: 1
+        cantidad:
+          type: integer
+          minimum: 1
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          writeOnly: true
+        precio_moneda:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - cantidad
+      - variante_id
+    AjusteStockRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        nueva_cantidad:
+          type: integer
+          minimum: 0
+        motivo:
+          type: string
+          minLength: 1
+      required:
+      - motivo
+      - nueva_cantidad
+      - variante_id
+    BlankEnum:
+      enum:
+      - ''
+    CambiarPasswordRequest:
+      type: object
+      properties:
+        password_actual:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        password_nuevo:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - password_actual
+      - password_nuevo
+    Carrito:
+      type: object
+      description: Representacion de salida de `CarritoCompras`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        cliente_id:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCarrito'
+          readOnly: true
+      required:
+      - cliente_id
+      - estado
+      - fecha_creacion
+      - id
+      - items
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+      required:
+      - descripcion
+      - id
+      - nombre
+    CategoriaStockAgrupada:
+      type: object
+      description: 'Resumen en tres niveles: categoria, sus prendas y sus variantes.'
+      properties:
+        categoria_id:
+          type: string
+          readOnly: true
+        categoria:
+          type: string
+          readOnly: true
+        cantidad_total:
+          type: integer
+          readOnly: true
+        prendas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrendaStockAgrupada'
+          readOnly: true
+      required:
+      - cantidad_total
+      - categoria
+      - categoria_id
+      - prendas
+    ConfirmarDespachoRequest:
+      type: object
+      description: Confirmar exige exactamente los datos de la guia de remision.
+      properties:
+        serie:
+          type: string
+          minLength: 1
+          maxLength: 10
+        numero:
+          type: string
+          minLength: 1
+          maxLength: 20
+        transportista:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - numero
+      - serie
+    CrearCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          default: ''
+      required:
+      - nombre
+    CrearPagoRequest:
+      type: object
+      description: Valida la estructura de una solicitud de registro de pago.
+      properties:
+        pedido_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        metodo:
+          $ref: '#/components/schemas/MetodoEnum'
+        referencia:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - metodo
+      - monto
+      - pedido_id
+    CrearPedidoRequest:
+      type: object
+      properties:
+        carrito_id:
+          type: string
+          minLength: 1
+      required:
+      - carrito_id
+    CrearPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          default: ''
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          default: PEN
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 36
+        tallas:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 20
+        imagen:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - categoria_id
+      - nombre
+      - precio_monto
+    CrearRolRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          maxLength: 500
+      required:
+      - nombre
+    CrearStockRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        stock_inicial:
+          type: integer
+          minimum: 0
+        stock_minimo:
+          type: integer
+          minimum: 0
+        ubicacion:
+          type: string
+          minLength: 1
+          default: almacen
+          maxLength: 120
+      required:
+      - stock_inicial
+      - stock_minimo
+      - variante_id
+    CrearTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - nombre
+    CrearUsuarioRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        rol_id:
+          type: string
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[a-zA-Z0-9._-]+$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - email
+      - nombre
+      - password
+      - rol_id
+      - username
+    Despacho:
+      type: object
+      description: Proyecta el agregado de dominio, no el modelo ORM.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        pedido_id:
+          type: string
+          readOnly: true
+        direccion_entrega:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        responsable_id:
+          type: string
+          readOnly: true
+          nullable: true
+        guia:
+          allOf:
+          - $ref: '#/components/schemas/GuiaRemision'
+          readOnly: true
+          nullable: true
+        fecha_preparacion:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        fecha_confirmacion:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - direccion_entrega
+      - estado
+      - fecha_confirmacion
+      - fecha_preparacion
+      - guia
+      - id
+      - pedido_id
+      - responsable_id
+    DetallePedido:
+      type: object
+      description: Representacion de salida de `DetallePedido`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          type: string
+          readOnly: true
+      required:
+      - cantidad
+      - id
+      - precio_moneda
+      - precio_monto
+      - variante_id
+    Error:
+      type: object
+      description: 'Formato de error de usuarios e inventario: `{"error": ...}`.'
+      properties:
+        error:
+          description: Mensaje o lista de mensajes.
+      required:
+      - error
+    ErrorCodigo:
+      type: object
+      description: 'Formato de error de ventas: `{"codigo": ..., "detalle": ...}`.'
+      properties:
+        codigo:
+          type: string
+          description: Codigo estable, p. ej. pago_ya_procesado.
+        detalle:
+          description: Mensaje o errores por campo.
+      required:
+      - codigo
+      - detalle
+    GuiaRemision:
+      type: object
+      properties:
+        serie:
+          type: string
+          maxLength: 10
+        numero:
+          type: string
+          maxLength: 20
+        transportista:
+          type: string
+          default: ''
+          maxLength: 120
+        fecha_emision:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - fecha_emision
+      - numero
+      - serie
+    ItemCarrito:
+      type: object
+      description: Representacion de salida de `ItemCarrito`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          type: string
+          readOnly: true
+      required:
+      - cantidad
+      - id
+      - precio_moneda
+      - precio_monto
+      - variante_id
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - password
+      - username
+    Mensaje:
+      type: object
+      properties:
+        mensaje:
+          type: string
+      required:
+      - mensaje
+    MetodoEnum:
+      enum:
+      - efectivo
+      - tarjeta
+      - transferencia
+      - yape
+      type: string
+      description: |-
+        * `efectivo` - efectivo
+        * `tarjeta` - tarjeta
+        * `transferencia` - transferencia
+        * `yape` - yape
+    Movimiento:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        stock_id:
+          type: string
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        motivo:
+          type: string
+          readOnly: true
+        registrado_por:
+          type: string
+          readOnly: true
+        fecha:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cantidad
+      - fecha
+      - id
+      - motivo
+      - registrado_por
+      - stock_id
+      - tipo
+    MovimientoStockRequest:
+      type: object
+      description: El responsable sale de la sesion, nunca del cuerpo de la peticion.
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        cantidad:
+          type: integer
+          minimum: 1
+        motivo:
+          type: string
+          minLength: 1
+      required:
+      - cantidad
+      - motivo
+      - variante_id
+    NullEnum:
+      enum:
+      - null
+    PaginaPagos:
+      type: object
+      description: Documenta la respuesta paginada de GET /api/ventas/pagos/.
+      properties:
+        total:
+          type: integer
+        pagina:
+          type: integer
+        tamano:
+          type: integer
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pago'
+      required:
+      - pagina
+      - resultados
+      - tamano
+      - total
+    Pago:
+      type: object
+      description: Serializa agregados Pago sin exponer modelos de infraestructura.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        pedido_id:
+          type: string
+          readOnly: true
+        monto_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        monto_moneda:
+          type: string
+          readOnly: true
+        metodo:
+          type: string
+          readOnly: true
+        referencia:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - estado
+      - fecha
+      - id
+      - metodo
+      - monto_moneda
+      - monto_monto
+      - pedido_id
+      - referencia
+    PatchedActualizarCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+    PatchedActualizarPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 36
+        imagen:
+          type: string
+          format: binary
+          nullable: true
+    PatchedActualizarTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+    PatchedPerfilRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 160
+    PatchedVarianteCatalogoRequest:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 60
+        talla:
+          type: string
+          minLength: 1
+          maxLength: 20
+        color:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        precio_moneda:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+    Pedido:
+      type: object
+      description: Representacion de salida de `Pedido`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        cliente_id:
+          type: string
+          readOnly: true
+        carrito_id:
+          type: string
+          readOnly: true
+        total_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        total_moneda:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+        detalles:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetallePedido'
+          readOnly: true
+      required:
+      - carrito_id
+      - cliente_id
+      - detalles
+      - estado
+      - fecha_creacion
+      - id
+      - total_moneda
+      - total_monto
+    PrecioMonedaEnum:
+      enum:
+      - PEN
+      - USD
+      type: string
+      description: |-
+        * `PEN` - PEN
+        * `USD` - USD
+    Prenda:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          allOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          readOnly: true
+        categoria_id:
+          type: string
+          readOnly: true
+        tipo_producto_id:
+          type: string
+          readOnly: true
+          nullable: true
+        tallas:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/PrendaEstadoEnum'
+          readOnly: true
+        imagen:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        variantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VarianteCatalogo'
+          readOnly: true
+        registrado_por:
+          type: string
+          readOnly: true
+          nullable: true
+        fecha_registro:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - categoria_id
+      - descripcion
+      - estado
+      - fecha_registro
+      - id
+      - imagen
+      - nombre
+      - precio_moneda
+      - precio_monto
+      - registrado_por
+      - tallas
+      - tipo_producto_id
+      - variantes
+    PrendaEstadoEnum:
+      enum:
+      - activa
+      - inactiva
+      type: string
+      description: |-
+        * `activa` - activa
+        * `inactiva` - inactiva
+    PrendaStockAgrupada:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        variantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VarianteStockAgrupada'
+          readOnly: true
+      required:
+      - cantidad
+      - nombre
+      - prenda_id
+      - variantes
+    ProgramarDespachoRequest:
+      type: object
+      properties:
+        pedido_id:
+          type: string
+          format: uuid
+        direccion_entrega:
+          type: string
+          minLength: 1
+          maxLength: 250
+      required:
+      - direccion_entrega
+      - pedido_id
+    RegistroRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[a-zA-Z0-9._-]+$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - email
+      - nombre
+      - password
+      - username
+    RenovarTokenRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Rol:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type: string
+      required:
+      - id
+      - nombre
+    SesionJWT:
+      type: object
+      description: 'Respuesta de login: JWT de acceso (`token`/`access`) y de renovacion.'
+      properties:
+        token:
+          type: string
+          description: JWT de acceso (alias de access).
+        access:
+          type: string
+          description: JWT de acceso, vence en 30 min.
+        refresh:
+          type: string
+          description: JWT de renovacion, dura la sesion.
+        usuario_id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+        expira_en:
+          type: string
+          format: date-time
+          description: Fin de la sesion (8 h).
+      required:
+      - access
+      - email
+      - expira_en
+      - nombre
+      - refresh
+      - rol
+      - token
+      - usuario_id
+    Stock:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad_actual:
+          type: integer
+          readOnly: true
+        cantidad_reservada:
+          type: integer
+          readOnly: true
+        cantidad_disponible:
+          type: integer
+          readOnly: true
+        nivel_minimo:
+          type: integer
+          readOnly: true
+        ubicacion:
+          type: string
+          readOnly: true
+        unidad:
+          type: string
+          readOnly: true
+        ultima_actualizacion:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cantidad_actual
+      - cantidad_disponible
+      - cantidad_reservada
+      - id
+      - nivel_minimo
+      - ubicacion
+      - ultima_actualizacion
+      - unidad
+      - variante_id
+    TipoProducto:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        atributos_base:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        activo:
+          type: boolean
+          readOnly: true
+      required:
+      - activo
+      - atributos_base
+      - id
+      - nombre
+    TokenRenovado:
+      type: object
+      properties:
+        token:
+          type: string
+        access:
+          type: string
+        access_expira_en:
+          type: string
+          format: date-time
+        expira_en:
+          type: string
+          format: date-time
+      required:
+      - access
+      - access_expira_en
+      - expira_en
+      - token
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 160
+        username:
+          type: string
+          maxLength: 120
+        estado:
+          $ref: '#/components/schemas/UsuarioEstadoEnum'
+        rol:
+          type: string
+          format: uuid
+        rol_nombre:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - email
+      - fecha_creacion
+      - id
+      - nombre
+      - rol
+      - rol_nombre
+      - username
+    UsuarioEstadoEnum:
+      enum:
+      - activo
+      - inactivo
+      type: string
+      description: |-
+        * `activo` - activo
+        * `inactivo` - inactivo
+    UsuarioRegistrado:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+        rol:
+          type: string
+      required:
+      - email
+      - id
+      - nombre
+      - rol
+      - username
+    VarianteCatalogo:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          maxLength: 60
+        talla:
+          type: string
+          maxLength: 20
+        color:
+          type: string
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        precio_moneda:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        precio_efectivo:
+          type: string
+          readOnly: true
+        moneda:
+          type: string
+          readOnly: true
+        stock_disponible:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - id
+      - moneda
+      - precio_efectivo
+      - prenda_id
+      - sku
+      - stock_disponible
+      - talla
+    VarianteCatalogoRequest:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 60
+        talla:
+          type: string
+          minLength: 1
+          maxLength: 20
+        color:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        precio_moneda:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - prenda_id
+      - sku
+      - talla
+    VarianteStockAgrupada:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        talla:
+          type: string
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        cantidad_reservada:
+          type: integer
+          readOnly: true
+        cantidad_disponible:
+          type: integer
+          readOnly: true
+      required:
+      - cantidad
+      - cantidad_disponible
+      - cantidad_reservada
+      - color
+      - sku
+      - talla
+      - variante_id
+    VarianteStockBajoMinimo:
+      type: object
+      description: Alerta de reposicion, con la talla y el SKU que hay que pedir.
+      properties:
+        categoria_id:
+          type: string
+          readOnly: true
+        categoria:
+          type: string
+          readOnly: true
+        prenda_id:
+          type: string
+          readOnly: true
+        prenda:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        talla:
+          type: string
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        cantidad_actual:
+          type: integer
+          readOnly: true
+        nivel_minimo:
+          type: integer
+          readOnly: true
+        faltante:
+          type: integer
+          readOnly: true
+      required:
+      - cantidad_actual
+      - categoria
+      - categoria_id
+      - color
+      - faltante
+      - nivel_minimo
+      - prenda
+      - prenda_id
+      - sku
+      - talla
+      - variante_id
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: http://127.0.0.1:8000
+  description: Local
+tags:
+- name: auth
+  description: Login, registro, perfil y JWT
+- name: usuarios
+  description: Gestion de usuarios
+- name: roles
+  description: Roles del sistema
+- name: categorias
+  description: 'Catalogo: categorias'
+- name: tipos-producto
+  description: 'Catalogo: tipos de producto'
+- name: prendas
+  description: 'Catalogo: prendas'
+- name: variantes
+  description: 'Catalogo: variantes'
+- name: stock
+  description: 'Inventario: stock y reportes'
+- name: movimientos
+  description: 'Inventario: movimientos'
+- name: carrito
+  description: 'Ventas: carrito de compras'
+- name: pedidos
+  description: 'Ventas: pedidos y reservas de stock'
+- name: pagos
+  description: 'Ventas: registro y aprobacion de pagos'
+- name: despachos
+  description: 'Ventas: guias de despacho'

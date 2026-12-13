@@ -3,12 +3,14 @@
 from collections.abc import Callable
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.compartido.presentation.esquema import ID_PATH, errores_con_codigo
 from apps.usuarios.presentation.permissions import EsAdministrador, EsCliente
 from apps.ventas.pagos.application.services import ServicioPagos
 from apps.ventas.pagos.domain.excepciones import (
@@ -27,6 +29,7 @@ from apps.ventas.pagos.infrastructure.repositories import DjangoRepositorioPago
 from apps.ventas.pagos.presentation.serializers import (
     CrearPagoSerializer,
     FiltroPagosSerializer,
+    PaginaPagosSerializer,
     PagoSerializer,
 )
 
@@ -75,6 +78,36 @@ def _ejecutar_caso_uso(
     return Response(PagoSerializer(resultado).data, status=estado_exitoso)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar pagos paginados",
+        parameters=[FiltroPagosSerializer],
+        responses={200: PaginaPagosSerializer, **errores_con_codigo(400)},
+    ),
+    create=extend_schema(
+        summary="Registrar pago de un pedido",
+        request=CrearPagoSerializer,
+        responses={201: PagoSerializer, **errores_con_codigo(400, 403, 404, 409)},
+    ),
+    retrieve=extend_schema(
+        summary="Consultar pago",
+        parameters=[ID_PATH],
+        responses={200: PagoSerializer, **errores_con_codigo(403, 404)},
+    ),
+    aprobar=extend_schema(
+        summary="Aprobar pago (el pedido pasa a pagado)",
+        request=None,
+        parameters=[ID_PATH],
+        responses={200: PagoSerializer, **errores_con_codigo(404, 409)},
+    ),
+    rechazar=extend_schema(
+        summary="Rechazar pago",
+        request=None,
+        parameters=[ID_PATH],
+        responses={200: PagoSerializer, **errores_con_codigo(404, 409)},
+    ),
+)
+@extend_schema(tags=["pagos"])
 class PagoViewSet(viewsets.ViewSet):
     """Expone pagos con autorizacion por rol y reglas en la aplicacion."""
 

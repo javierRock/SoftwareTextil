@@ -5,6 +5,7 @@ se cambia por MD5 solo en la prueba (fixture `hasher_rapido`) para que los
 casos sean instantaneos; la logica del servicio no cambia.
 """
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import ANY, create_autospec
 
 import pytest
@@ -18,6 +19,7 @@ from apps.usuarios.application.services import (
 from apps.usuarios.domain.exceptions import (
     CredencialesInvalidasError,
     RecursoDuplicadoError,
+    TokenInvalidoError,
     UsuarioInactivoError,
 )
 from apps.usuarios.domain.repositorios import (
@@ -26,7 +28,8 @@ from apps.usuarios.domain.repositorios import (
     RepositorioSesion,
     RepositorioUsuario,
 )
-from apps.usuarios.domain.usuario import Rol, UsuarioSistemaFabrica
+from apps.usuarios.domain.tokens import EmisorTokens, TokenEmitido
+from apps.usuarios.domain.usuario import Rol, Sesion, UsuarioSistemaFabrica
 
 PASSWORD = "Clave-Segura-2026"
 
@@ -65,8 +68,16 @@ class TestServicioAutenticacionConMocks:
         sesion = self.repo_sesion.guardar.call_args.args[0]
         assert sesion.token == resultado["token"]
         assert set(resultado) == {
-            "token", "usuario_id", "nombre", "email", "rol", "expira_en"
+            "token",
+            "access",
+            "refresh",
+            "usuario_id",
+            "nombre",
+            "email",
+            "rol",
+            "expira_en",
         }
+        assert resultado["access"] == resultado["token"]
         assert resultado["expira_en"] == sesion.fecha_expiracion
         assert resultado["nombre"] == self.usuario.nombre
         assert resultado["email"] == self.usuario.email
@@ -112,6 +123,85 @@ class TestServicioAutenticacionConMocks:
         self.repo_sesion.cerrar_por_usuario.assert_called_once_with(
             "u-1", excepto_token="token-actual"
         )
+
+
+class TestRenovacionDeTokensConMocks:
+    """El servicio solo conoce el puerto EmisorTokens, no el formato JWT."""
+
+    def setup_method(self) -> None:
+        self.repo_usuario = create_autospec(RepositorioUsuario, instance=True)
+        self.repo_sesion = create_autospec(RepositorioSesion, instance=True)
+        self.emisor = create_autospec(EmisorTokens, instance=True)
+        self.servicio = ServicioAutenticacion(
+            self.repo_usuario,
+            self.repo_sesion,
+            create_autospec(RepositorioIntentoLogin, instance=True),
+            self.emisor,
+        )
+        self.usuario = UsuarioSistemaFabrica.crear(
+            "Ana", "ana@textil.pe", "ana", Rol(id="r-1", nombre="Cliente")
+        )
+        self.ahora = datetime.now(UTC)
+        self.sesion = Sesion(
+            id="s-1",
+            usuario_id=self.usuario.id,
+            token="acceso-viejo",
+            fecha_inicio=self.ahora,
+            fecha_expiracion=self.ahora + timedelta(hours=8),
+            ip="",
+        )
+        self.emisor.sesion_de_renovacion.return_value = "s-1"
+        self.emisor.emitir_acceso.return_value = TokenEmitido(
+            "acceso-nuevo", self.ahora + timedelta(minutes=30)
+        )
+
+    def test_login_usa_el_emisor_inyectado(self) -> None:
+        self.repo_usuario.buscar_por_username.return_value = self.usuario
+        self.repo_usuario.get_password.return_value = make_password(PASSWORD)
+        self.emisor.emitir_renovacion.return_value = "renovacion"
+
+        resultado = self.servicio.login("ana", PASSWORD)
+
+        assert resultado["token"] == "acceso-nuevo"
+        assert resultado["refresh"] == "renovacion"
+        sesion = self.repo_sesion.guardar.call_args.args[0]
+        self.emisor.emitir_acceso.assert_called_once_with(self.usuario, sesion.id)
+
+    def test_renovar_emite_acceso_y_lo_registra_en_la_sesion(self) -> None:
+        self.repo_sesion.buscar_por_id.return_value = self.sesion
+        self.repo_usuario.buscar_por_id.return_value = self.usuario
+
+        resultado = self.servicio.renovar("renovacion")
+
+        assert resultado["token"] == resultado["access"] == "acceso-nuevo"
+        assert resultado["expira_en"] == self.sesion.fecha_expiracion
+        assert self.sesion.token == "acceso-nuevo"
+        self.repo_sesion.guardar.assert_called_once_with(self.sesion)
+
+    def test_renovar_rechaza_sesion_cerrada(self) -> None:
+        self.sesion.cerrar()
+        self.repo_sesion.buscar_por_id.return_value = self.sesion
+
+        with pytest.raises(TokenInvalidoError):
+            self.servicio.renovar("renovacion")
+
+        self.emisor.emitir_acceso.assert_not_called()
+
+    def test_renovar_rechaza_usuario_inactivo(self) -> None:
+        self.usuario.estado = EstadoUsuario.INACTIVO
+        self.repo_sesion.buscar_por_id.return_value = self.sesion
+        self.repo_usuario.buscar_por_id.return_value = self.usuario
+
+        with pytest.raises(UsuarioInactivoError):
+            self.servicio.renovar("renovacion")
+
+    def test_renovar_propaga_token_invalido_del_emisor(self) -> None:
+        self.emisor.sesion_de_renovacion.side_effect = TokenInvalidoError("x")
+
+        with pytest.raises(TokenInvalidoError):
+            self.servicio.renovar("basura")
+
+        self.repo_sesion.buscar_por_id.assert_not_called()
 
 
 class TestServicioGestionUsuariosConMocks:

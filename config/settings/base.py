@@ -1,6 +1,7 @@
 """Settings base del proyecto SoftwareTextil con Django + DRF + PostgreSQL."""
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -25,7 +26,9 @@ def _cargar_env(ruta: Path) -> None:
 
 _cargar_env(BASE_DIR / ".env")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-key-change-me")
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY", "dev-insecure-key-change-me-solo-para-desarrollo-local"
+)
 DEBUG = False
 ALLOWED_HOSTS: list[str] = []
 
@@ -37,6 +40,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "apps.usuarios",
     "apps.catalogo",
     "apps.inventario",
@@ -89,8 +93,7 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
+            "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
         )
     },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -115,7 +118,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "apps.usuarios.presentation.authentication.SesionTokenAuthentication",
+        "apps.usuarios.presentation.authentication.JWTAutenticacion",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_RENDERER_CLASSES": [
@@ -129,5 +132,44 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# JWT sin estado: el acceso dura poco y se renueva con /api/auth/refresh/
+# mientras la sesion (8 h) siga activa. Ver apps/usuarios/infrastructure/tokens.py.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(hours=8),
+    "ALGORITHM": "HS256",
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "SoftwareTextil API",
+    "DESCRIPTION": (
+        "API REST del monolito modular SoftwareTextil (Django REST Framework). "
+        "Modulos: usuarios, catalogo, inventario y ventas (carrito, pedidos, "
+        "pagos y despachos). Autenticacion: Bearer JWT obtenido en "
+        "/api/auth/login/ y renovado en /api/auth/refresh/."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SERVERS": [{"url": "http://127.0.0.1:8000", "description": "Local"}],
+    "TAGS": [
+        {"name": "auth", "description": "Login, registro, perfil y JWT"},
+        {"name": "usuarios", "description": "Gestion de usuarios"},
+        {"name": "roles", "description": "Roles del sistema"},
+        {"name": "categorias", "description": "Catalogo: categorias"},
+        {"name": "tipos-producto", "description": "Catalogo: tipos de producto"},
+        {"name": "prendas", "description": "Catalogo: prendas"},
+        {"name": "variantes", "description": "Catalogo: variantes"},
+        {"name": "stock", "description": "Inventario: stock y reportes"},
+        {"name": "movimientos", "description": "Inventario: movimientos"},
+        {"name": "carrito", "description": "Ventas: carrito de compras"},
+        {"name": "pedidos", "description": "Ventas: pedidos y reservas de stock"},
+        {"name": "pagos", "description": "Ventas: registro y aprobacion de pagos"},
+        {"name": "despachos", "description": "Ventas: guias de despacho"},
     ],
 }

@@ -169,6 +169,31 @@ def test_variantes_exponen_precio_heredado_stock_y_filtros(cliente_admin) -> Non
     assert admin.delete(f"/api/variantes/{creada.data['id']}/").status_code == 204
 
 
+def test_variantes_sin_filtros_no_excluyen_las_activas(cliente_admin) -> None:
+    """Regresion: sin `activa` en la URL no se debe filtrar por activa=False."""
+    categoria = CategoriaModel.objects.create(nombre="Sin filtros")
+    prenda = PrendaModel.objects.create(
+        nombre="Casaca",
+        precio_monto="89.90",
+        categoria=categoria,
+    )
+    activa = VariantePrendaModel.objects.create(
+        prenda=prenda, sku="CAS-M", talla="M", color="NEGRO"
+    )
+    inactiva = VariantePrendaModel.objects.create(
+        prenda=prenda, sku="CAS-L", talla="L", color="NEGRO", activa=False
+    )
+    admin, _ = cliente_admin
+
+    publico = APIClient().get("/api/variantes/")
+    todas = admin.get("/api/variantes/")
+    solo_inactivas = admin.get("/api/variantes/", {"activa": "false"})
+
+    assert [item["id"] for item in publico.data] == [str(activa.id)]
+    assert {item["id"] for item in todas.data} == {str(activa.id), str(inactiva.id)}
+    assert [item["id"] for item in solo_inactivas.data] == [str(inactiva.id)]
+
+
 @override_settings(MEDIA_URL="/media/")
 def test_prenda_acepta_imagen_multipart_y_expone_url(cliente_admin, tmp_path) -> None:
     categoria = CategoriaModel.objects.create(nombre="Imagenes")

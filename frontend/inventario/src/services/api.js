@@ -4,13 +4,41 @@ const API_BASE = typeof import.meta !== 'undefined' && import.meta.env
 
 export const SESSION_KEY = 'zuren_session';
 
-function sessionToken() {
-  if (typeof window === 'undefined') return '';
+function storedSession() {
+  if (typeof window === 'undefined') return null;
   try {
-    return JSON.parse(window.localStorage.getItem(SESSION_KEY) || 'null')?.token || '';
+    return JSON.parse(window.localStorage.getItem(SESSION_KEY) || 'null');
   } catch {
-    return '';
+    return null;
   }
+}
+
+function sessionToken() {
+  return storedSession()?.token || '';
+}
+
+let pendingRenewal = null;
+
+// El JWT de acceso dura poco: se canjea el token de renovación una sola vez
+// aunque varias solicitudes reciban 401 al mismo tiempo.
+function renewAccess(baseUrl) {
+  const refresh = storedSession()?.refresh;
+  if (!refresh) return Promise.resolve(false);
+  pendingRenewal ??= fetch(apiUrl('/api/auth/refresh/', null, baseUrl), {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh }),
+  })
+    .then(async (response) => {
+      const session = storedSession();
+      if (!response.ok || !session) return false;
+      const renewed = await response.json();
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, token: renewed.token, access: renewed.access }));
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => { pendingRenewal = null; });
+  return pendingRenewal;
 }
 
 export function apiUrl(path, query, baseUrl = API_BASE) {
@@ -52,15 +80,19 @@ async function readPayload(response) {
 }
 
 export async function request(path, { method = 'GET', body, query, signal, auth = true, baseUrl } = {}) {
-  const headers = { Accept: 'application/json' };
-  const token = auth ? sessionToken() : '';
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(apiUrl(path, query, baseUrl), {
-    method,
-    headers,
-    body: encodeBody(body, headers),
-    signal,
-  });
+  const send = () => {
+    const headers = { Accept: 'application/json' };
+    const token = auth ? sessionToken() : '';
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(apiUrl(path, query, baseUrl), {
+      method,
+      headers,
+      body: encodeBody(body, headers),
+      signal,
+    });
+  };
+  let response = await send();
+  if (response.status === 401 && auth && await renewAccess(baseUrl)) response = await send();
   const payload = await readPayload(response);
   if (!response.ok) {
     if (response.status === 401 && auth && typeof window !== 'undefined') {
@@ -81,10 +113,14 @@ function filenameFrom(response, fallback) {
 }
 
 export async function download(path, { query, filename = 'descarga', baseUrl } = {}) {
-  const headers = {};
-  const token = sessionToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(apiUrl(path, query, baseUrl), { headers });
+  const send = () => {
+    const headers = {};
+    const token = sessionToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(apiUrl(path, query, baseUrl), { headers });
+  };
+  let response = await send();
+  if (response.status === 401 && await renewAccess(baseUrl)) response = await send();
   if (!response.ok) {
     let payload;
     try { payload = await response.clone().json(); } catch { payload = await response.text(); }
@@ -118,6 +154,7 @@ export const api = {
     login: (body) => request('/api/auth/login/', { method: 'POST', body, auth: false }),
     register: (body) => request('/api/auth/registro/', { method: 'POST', body, auth: false }),
     logout: () => request('/api/auth/logout/', { method: 'POST' }),
+    refresh: (refresh) => request('/api/auth/refresh/', { method: 'POST', body: { refresh }, auth: false }),
     profile: () => request('/api/auth/perfil/'),
     updateProfile: (body) => request('/api/auth/perfil/', { method: 'PATCH', body }),
     changePassword: (body) => request('/api/auth/cambiar-password/', { method: 'POST', body }),

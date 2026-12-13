@@ -205,6 +205,12 @@ class DjangoRepositorioSesion(RepositorioSesion):
         model = SesionModel.objects.filter(token=token).first()
         return _sesion_from_model(model) if model else None
 
+    def buscar_por_id(self, sesion_id: str) -> Sesion | None:
+        if not uuid_valido(sesion_id):
+            return None
+        model = SesionModel.objects.filter(id=sesion_id).first()
+        return _sesion_from_model(model) if model else None
+
     def cerrar_por_token(self, token: str) -> None:
         SesionModel.objects.filter(token=token).update(
             estado=EstadoSesion.CERRADA.value

@@ -30,6 +30,10 @@ class UsuarioSerializer(serializers.ModelSerializer):
         ]
 
 
+class RenovarTokenSerializer(serializers.Serializer):
+    refresh = serializers.CharField(trim_whitespace=True)
+
+
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=120, trim_whitespace=True)
     password = serializers.CharField(
@@ -102,3 +106,31 @@ class CrearRolSerializer(serializers.Serializer):
         allow_blank=True,
         required=False,
     )
+
+
+class SesionJWTSerializer(serializers.Serializer):
+    """Respuesta de login: JWT de acceso (`token`/`access`) y de renovacion."""
+
+    token = serializers.CharField(help_text="JWT de acceso (alias de access).")
+    access = serializers.CharField(help_text="JWT de acceso, vence en 30 min.")
+    refresh = serializers.CharField(help_text="JWT de renovacion, dura la sesion.")
+    usuario_id = serializers.UUIDField()
+    nombre = serializers.CharField()
+    email = serializers.EmailField()
+    rol = serializers.CharField()
+    expira_en = serializers.DateTimeField(help_text="Fin de la sesion (8 h).")
+
+
+class TokenRenovadoSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    access = serializers.CharField()
+    access_expira_en = serializers.DateTimeField()
+    expira_en = serializers.DateTimeField()
+
+
+class UsuarioRegistradoSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    nombre = serializers.CharField()
+    email = serializers.EmailField()
+    username = serializers.CharField()
+    rol = serializers.CharField()

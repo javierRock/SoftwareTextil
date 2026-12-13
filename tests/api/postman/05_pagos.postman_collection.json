@@ -1,0 +1,829 @@
+{
+  "info": {
+    "_postman_id": "3a2ed679-4b19-5b3e-98ec-b40aa8064da4",
+    "name": "SoftwareTextil - Pagos",
+    "description": "Módulo de ventas: registro y aprobación de pagos (apps/ventas/pagos).\n\nResponsable: Peñalva Humire, Javier Alonzo\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Registro de pagos",
+      "description": "Controlador: PagoViewSet (/api/ventas/pagos/)",
+      "item": [
+        {
+          "name": "Rechazar pago con monto distinto al total del pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar pago con monto distinto al total del pedido",
+                  "// GIVEN que tengo un pedido «creado» y envío un monto diferente a su total",
+                  "// GIVEN: el cliente tiene un pedido recién generado desde su carrito",
+                  "const base = pm.variables.get('base_url');",
+                  "const auth = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_cliente') };",
+                  "const post = (path, body, cb) => pm.sendRequest({ url: base + path, method: 'POST', header: auth, body: { mode: 'raw', raw: JSON.stringify(body) } }, (e, r) => cb(r.json()));",
+                  "pm.sendRequest({ url: base + '/api/variantes/?activa=true', method: 'GET' }, (err, res) => {",
+                  "    const variantes = res.json().filter(v => (v.stock_disponible || 0) > 0);",
+                  "    variantes.sort((a, b) => b.stock_disponible - a.stock_disponible);",
+                  "    post('/api/ventas/carritos/', {}, carrito => {",
+                  "        post('/api/ventas/carritos/' + carrito.id + '/items/', { variante_id: variantes[0].id, cantidad: 1 }, () => {",
+                  "            post('/api/ventas/pedidos/', { carrito_id: carrito.id }, pedido => {",
+                  "                pm.collectionVariables.set('pedido_id', pedido.id);",
+                  "                pm.collectionVariables.set('pedido_total', pedido.total_monto);",
+                  "            });",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que tengo un pedido «creado» y envío un monto diferente a su total",
+                  "// WHEN envío POST /api/ventas/pagos/ con {pedido_id, monto: 1.00, metodo: yape, referencia}",
+                  "// THEN el sistema responde HTTP 400 con código «monto_no_coincide_con_pedido»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código indica que el monto no coincide\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('monto_no_coincide_con_pedido');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar pago con monto distinto al total del pedido\n\n- **Dado (Given):** que tengo un pedido «creado» y envío un monto diferente a su total\n- **Cuando (When):** envío POST /api/ventas/pagos/ con {pedido_id, monto: 1.00, metodo: yape, referencia}\n- **Entonces (Then):** el sistema responde HTTP 400 con código «monto_no_coincide_con_pedido»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"1.00\",\n  \"metodo\": \"yape\",\n  \"referencia\": \"YP-0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Exigir referencia para pagos con tarjeta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Exigir referencia para pagos con tarjeta",
+                  "// GIVEN que pago con tarjeta el total exacto pero sin referencia"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que pago con tarjeta el total exacto pero sin referencia",
+                  "// WHEN envío POST /api/ventas/pagos/",
+                  "// THEN el sistema responde HTTP 400 con código «referencia_pago_invalida»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el código indica referencia inválida\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('referencia_pago_invalida');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Exigir referencia para pagos con tarjeta\n\n- **Dado (Given):** que pago con tarjeta el total exacto pero sin referencia\n- **Cuando (When):** envío POST /api/ventas/pagos/\n- **Entonces (Then):** el sistema responde HTTP 400 con código «referencia_pago_invalida»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"{{pedido_total}}\",\n  \"metodo\": \"tarjeta\",\n  \"referencia\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar método de pago no soportado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar método de pago no soportado",
+                  "// GIVEN que intento pagar con un método que el sistema no acepta (bitcoin)"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que intento pagar con un método que el sistema no acepta (bitcoin)",
+                  "// WHEN envío POST /api/ventas/pagos/ con metodo: bitcoin",
+                  "// THEN el sistema responde HTTP 400 con código «entrada_invalida» en el campo «metodo»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el error se reporta en el método de pago\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('entrada_invalida');",
+                  "    pm.expect(json.detalle).to.have.property('metodo');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar método de pago no soportado\n\n- **Dado (Given):** que intento pagar con un método que el sistema no acepta (bitcoin)\n- **Cuando (When):** envío POST /api/ventas/pagos/ con metodo: bitcoin\n- **Entonces (Then):** el sistema responde HTTP 400 con código «entrada_invalida» en el campo «metodo»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"{{pedido_total}}\",\n  \"metodo\": \"bitcoin\",\n  \"referencia\": \"BTC-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar campos no permitidos en el pago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar campos no permitidos en el pago",
+                  "// GIVEN que envío un campo extra «estado: aprobado» para autoaprobar el pago"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que envío un campo extra «estado: aprobado» para autoaprobar el pago",
+                  "// WHEN envío POST /api/ventas/pagos/",
+                  "// THEN el sistema responde HTTP 400 con código «entrada_invalida» y no registra el pago",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y se rechaza el campo no permitido\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('entrada_invalida');",
+                  "    pm.expect(JSON.stringify(json.detalle)).to.include('estado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar campos no permitidos en el pago\n\n- **Dado (Given):** que envío un campo extra «estado: aprobado» para autoaprobar el pago\n- **Cuando (When):** envío POST /api/ventas/pagos/\n- **Entonces (Then):** el sistema responde HTTP 400 con código «entrada_invalida» y no registra el pago\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"{{pedido_total}}\",\n  \"metodo\": \"yape\",\n  \"referencia\": \"YP-1\",\n  \"estado\": \"aprobado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar pago por Yape",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Registrar pago por Yape",
+                  "// GIVEN que tengo un pedido «creado» y pago el total exacto con referencia"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que tengo un pedido «creado» y pago el total exacto con referencia",
+                  "// WHEN envío POST /api/ventas/pagos/ con {pedido_id, monto, metodo: yape, referencia}",
+                  "// THEN el sistema responde HTTP 201 y el pago queda «pendiente» de aprobación",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el pago queda pendiente por el total del pedido\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('pendiente');",
+                  "    pm.expect(json.monto_monto).to.eql(pm.collectionVariables.get('pedido_total'));",
+                  "    pm.collectionVariables.set('pago_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Registrar pago por Yape\n\n- **Dado (Given):** que tengo un pedido «creado» y pago el total exacto con referencia\n- **Cuando (When):** envío POST /api/ventas/pagos/ con {pedido_id, monto, metodo: yape, referencia}\n- **Entonces (Then):** el sistema responde HTTP 201 y el pago queda «pendiente» de aprobación\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"{{pedido_total}}\",\n  \"metodo\": \"yape\",\n  \"referencia\": \"YP-{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar un segundo pago del mismo pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar un segundo pago del mismo pedido",
+                  "// GIVEN que el pedido ya tiene un pago registrado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el pedido ya tiene un pago registrado",
+                  "// WHEN envío POST /api/ventas/pagos/ nuevamente",
+                  "// THEN el sistema responde HTTP 409 con código «pago_pedido_duplicado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Y el código indica pago duplicado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('pago_pedido_duplicado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar un segundo pago del mismo pedido\n\n- **Dado (Given):** que el pedido ya tiene un pago registrado\n- **Cuando (When):** envío POST /api/ventas/pagos/ nuevamente\n- **Entonces (Then):** el sistema responde HTTP 409 con código «pago_pedido_duplicado»\n\nRol: Cliente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_id\": \"{{pedido_id}}\",\n  \"monto\": \"{{pedido_total}}\",\n  \"metodo\": \"efectivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar mis pagos con paginación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar mis pagos con paginación",
+                  "// GIVEN que soy un cliente con pagos registrados"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente con pagos registrados",
+                  "// WHEN envío GET /api/ventas/pagos/?pagina=1&tamano=5",
+                  "// THEN el sistema responde HTTP 200 con como máximo 5 resultados y el total",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y la respuesta está paginada\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.total).to.be.at.least(1);",
+                  "    pm.expect(json.resultados).to.have.length.at.most(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/?pagina=1&tamano=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "**Escenario:** Listar mis pagos con paginación\n\n- **Dado (Given):** que soy un cliente con pagos registrados\n- **Cuando (When):** envío GET /api/ventas/pagos/?pagina=1&tamano=5\n- **Entonces (Then):** el sistema responde HTTP 200 con como máximo 5 resultados y el total\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar mi pago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar mi pago",
+                  "// GIVEN que registré un pago"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que registré un pago",
+                  "// WHEN envío GET /api/ventas/pagos/{id}/",
+                  "// THEN el sistema responde HTTP 200 con el pago, su método y su estado",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna el pago solicitado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('pago_id'));",
+                  "    pm.expect(json.metodo).to.eql('yape');",
+                  "    pm.expect(json.estado).to.eql('pendiente');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/{{pago_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                "{{pago_id}}",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar mi pago\n\n- **Dado (Given):** que registré un pago\n- **Cuando (When):** envío GET /api/ventas/pagos/{id}/\n- **Entonces (Then):** el sistema responde HTTP 200 con el pago, su método y su estado\n\nRol: Cliente"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Aprobación de pagos",
+      "description": "Controlador: PagoViewSet.aprobar / rechazar (/api/ventas/pagos/{id}/)",
+      "item": [
+        {
+          "name": "Impedir que un cliente apruebe pagos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente apruebe pagos",
+                  "// GIVEN que soy el cliente dueño del pago"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el cliente dueño del pago",
+                  "// WHEN envío POST /api/ventas/pagos/{id}/aprobar/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/{{pago_id}}/aprobar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                "{{pago_id}}",
+                "aprobar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente apruebe pagos\n\n- **Dado (Given):** que soy el cliente dueño del pago\n- **Cuando (When):** envío POST /api/ventas/pagos/{id}/aprobar/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Aprobar pago como administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Aprobar pago como administrador",
+                  "// GIVEN que soy administrador y existe un pago «pendiente»"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y existe un pago «pendiente»",
+                  "// WHEN envío POST /api/ventas/pagos/{id}/aprobar/",
+                  "// THEN el sistema responde HTTP 200, el pago queda «aprobado» y el pedido pasa a «pagado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y el pago queda aprobado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('aprobado');",
+                  "});",
+                  "// AND el pedido asociado queda pagado",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/ventas/pedidos/' + pm.collectionVariables.get('pedido_id') + '/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_admin') } }, (err, res) => {",
+                  "    pm.test('Y el pedido pasa a estado pagado', () => pm.expect(res.json().estado).to.eql('pagado'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/{{pago_id}}/aprobar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                "{{pago_id}}",
+                "aprobar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Aprobar pago como administrador\n\n- **Dado (Given):** que soy administrador y existe un pago «pendiente»\n- **Cuando (When):** envío POST /api/ventas/pagos/{id}/aprobar/\n- **Entonces (Then):** el sistema responde HTTP 200, el pago queda «aprobado» y el pedido pasa a «pagado»\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar reprocesar un pago ya aprobado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar reprocesar un pago ya aprobado",
+                  "// GIVEN que el pago ya fue aprobado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que el pago ya fue aprobado",
+                  "// WHEN envío POST /api/ventas/pagos/{id}/rechazar/",
+                  "// THEN el sistema responde HTTP 409 con código «pago_ya_procesado»",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Y el código indica que ya fue procesado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.codigo).to.eql('pago_ya_procesado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/{{pago_id}}/rechazar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                "{{pago_id}}",
+                "rechazar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar reprocesar un pago ya aprobado\n\n- **Dado (Given):** que el pago ya fue aprobado\n- **Cuando (When):** envío POST /api/ventas/pagos/{id}/rechazar/\n- **Entonces (Then):** el sistema responde HTTP 409 con código «pago_ya_procesado»\n\nRol: Administrador"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}

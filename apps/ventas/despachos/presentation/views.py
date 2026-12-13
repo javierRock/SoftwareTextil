@@ -3,11 +3,13 @@
 from typing import ClassVar
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.compartido.domain.errors import DominioError
+from apps.compartido.presentation.esquema import ID_PATH, errores_con_codigo
 from apps.inventario.infrastructure.repositories import (
     DjangoRepositorioInventario,
     DjangoRepositorioMovimiento,
@@ -39,6 +41,40 @@ def _servicio() -> ServicioDespachos:
     )
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar despachos", responses=DespachoSerializer(many=True)
+    ),
+    create=extend_schema(
+        summary="Programar despacho de un pedido pagado",
+        request=ProgramarDespachoSerializer,
+        responses={201: DespachoSerializer, **errores_con_codigo(400, 404, 409)},
+    ),
+    retrieve=extend_schema(
+        summary="Consultar despacho",
+        parameters=[ID_PATH],
+        responses={200: DespachoSerializer, **errores_con_codigo(404)},
+    ),
+    preparar=extend_schema(
+        summary="Preparar despacho",
+        request=PrepararDespachoSerializer,
+        parameters=[ID_PATH],
+        responses={200: DespachoSerializer, **errores_con_codigo(400, 404, 409)},
+    ),
+    confirmar=extend_schema(
+        summary="Confirmar despacho con guia de remision",
+        request=ConfirmarDespachoSerializer,
+        parameters=[ID_PATH],
+        responses={200: DespachoSerializer, **errores_con_codigo(400, 404, 409)},
+    ),
+    cancelar=extend_schema(
+        summary="Cancelar despacho",
+        request=None,
+        parameters=[ID_PATH],
+        responses={200: DespachoSerializer, **errores_con_codigo(404, 409)},
+    ),
+)
+@extend_schema(tags=["despachos"])
 class DespachoViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list[object]] = [
         EsAdministrador | EsEncargadoInventario

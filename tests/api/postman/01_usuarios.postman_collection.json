@@ -1,0 +1,981 @@
+{
+  "info": {
+    "_postman_id": "f0f6263d-5bfa-5cdd-8ef5-12249051662e",
+    "name": "SoftwareTextil - Usuarios y Autenticación",
+    "description": "Módulo de autenticación, perfil, usuarios y roles (apps/usuarios).\n\nResponsable: Gutierrez Castilla, Carlos Enrique\n\nEstructura BDD: la colección es un **módulo**, cada carpeta es una **Feature** (controlador REST) y cada request es un **Escenario**. GIVEN en *Pre-request*, WHEN en la petición y THEN en *Post-response* (pm.test + pm.expect).\n\nEjecutar en orden con el *Collection Runner* (los escenarios comparten variables).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Autenticación",
+      "description": "Controlador: LoginView, RegistroView, PerfilView (/api/auth/)",
+      "item": [
+        {
+          "name": "Iniciar sesión con credenciales válidas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Iniciar sesión con credenciales válidas",
+                  "// GIVEN que existe el usuario activo «cliente» con rol Cliente y conozco su contraseña"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe el usuario activo «cliente» con rol Cliente y conozco su contraseña",
+                  "// WHEN envío POST /api/auth/login/ con {username, password}",
+                  "// THEN el sistema responde HTTP 200, entrega un token de sesión y el rol «Cliente», sin exponer la contraseña",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y se entrega un token de sesión\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.to.have.length.above(20);",
+                  "});",
+                  "pm.test(\"Y el token es un JWT firmado con su token de renovación\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.access.split('.')).to.have.lengthOf(3);",
+                  "    const claims = JSON.parse(atob(json.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "    pm.expect(claims.rol).to.eql('Cliente');",
+                  "    pm.expect(json.refresh).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Y el usuario tiene el rol Cliente\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.rol).to.eql('Cliente');",
+                  "});",
+                  "pm.test(\"Y la respuesta no expone la contraseña\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Iniciar sesión con credenciales válidas\n\n- **Dado (Given):** que existe el usuario activo «cliente» con rol Cliente y conozco su contraseña\n- **Cuando (When):** envío POST /api/auth/login/ con {username, password}\n- **Entonces (Then):** el sistema responde HTTP 200, entrega un token de sesión y el rol «Cliente», sin exponer la contraseña\n\nRol: Anónimo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cliente\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar inicio de sesión con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar inicio de sesión con contraseña incorrecta",
+                  "// GIVEN que existe el usuario «cliente» y uso una contraseña incorrecta"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que existe el usuario «cliente» y uso una contraseña incorrecta",
+                  "// WHEN envío POST /api/auth/login/",
+                  "// THEN el sistema responde HTTP 401 con el mensaje «Credenciales invalidas» y no entrega token",
+                  "pm.test(\"Entonces el sistema responde HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Y se informa que las credenciales son inválidas\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error).to.eql('Credenciales invalidas');",
+                  "});",
+                  "pm.test(\"Y no se entrega token\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.have.property('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar inicio de sesión con contraseña incorrecta\n\n- **Dado (Given):** que existe el usuario «cliente» y uso una contraseña incorrecta\n- **Cuando (When):** envío POST /api/auth/login/\n- **Entonces (Then):** el sistema responde HTTP 401 con el mensaje «Credenciales invalidas» y no entrega token\n\nRol: Anónimo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cliente\",\n  \"password\": \"incorrecta123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar un nuevo cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Registrar un nuevo cliente",
+                  "// GIVEN que soy un visitante sin cuenta con datos válidos (username único, email válido, contraseña de 8+ caracteres)",
+                  "// GIVEN: un username que aún no existe",
+                  "pm.collectionVariables.set('nuevo_username', 'bdd_' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un visitante sin cuenta con datos válidos (username único, email válido, contraseña de 8+ caracteres)",
+                  "// WHEN envío POST /api/auth/registro/",
+                  "// THEN el sistema responde HTTP 201, crea el usuario con rol «Cliente» y retorna su id",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el usuario se registra con rol Cliente\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.rol).to.eql('Cliente');",
+                  "    pm.expect(json.username).to.eql(pm.collectionVariables.get('nuevo_username'));",
+                  "});",
+                  "pm.test(\"Y se retorna el id generado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/registro/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Registrar un nuevo cliente\n\n- **Dado (Given):** que soy un visitante sin cuenta con datos válidos (username único, email válido, contraseña de 8+ caracteres)\n- **Cuando (When):** envío POST /api/auth/registro/\n- **Entonces (Then):** el sistema responde HTTP 201, crea el usuario con rol «Cliente» y retorna su id\n\nRol: Anónimo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cliente BDD\",\n  \"email\": \"{{nuevo_username}}@correo.pe\",\n  \"username\": \"{{nuevo_username}}\",\n  \"password\": \"ClaveSegura2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar registro con username duplicado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar registro con username duplicado",
+                  "// GIVEN que ya existe un usuario con el mismo username"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que ya existe un usuario con el mismo username",
+                  "// WHEN envío POST /api/auth/registro/ con ese username y otro email",
+                  "// THEN el sistema responde HTTP 409 indicando que el username ya existe",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Y se informa que el username está duplicado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error).to.include('username');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/registro/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar registro con username duplicado\n\n- **Dado (Given):** que ya existe un usuario con el mismo username\n- **Cuando (When):** envío POST /api/auth/registro/ con ese username y otro email\n- **Entonces (Then):** el sistema responde HTTP 409 indicando que el username ya existe\n\nRol: Anónimo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cliente BDD\",\n  \"email\": \"otro_{{nuevo_username}}@correo.pe\",\n  \"username\": \"{{nuevo_username}}\",\n  \"password\": \"ClaveSegura2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar registro con contraseña corta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar registro con contraseña corta",
+                  "// GIVEN que un visitante envía una contraseña de menos de 8 caracteres"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que un visitante envía una contraseña de menos de 8 caracteres",
+                  "// WHEN envío POST /api/auth/registro/",
+                  "// THEN el sistema responde HTTP 400 con el error de validación en «password»",
+                  "pm.test(\"Entonces el sistema responde HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Y el error se reporta en el campo password\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/registro/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar registro con contraseña corta\n\n- **Dado (Given):** que un visitante envía una contraseña de menos de 8 caracteres\n- **Cuando (When):** envío POST /api/auth/registro/\n- **Entonces (Then):** el sistema responde HTTP 400 con el error de validación en «password»\n\nRol: Anónimo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corto\",\n  \"email\": \"corto@correo.pe\",\n  \"username\": \"corto_bdd\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar perfil autenticado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Consultar perfil autenticado",
+                  "// GIVEN que soy el cliente autenticado con un token válido"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el cliente autenticado con un token válido",
+                  "// WHEN envío GET /api/auth/perfil/",
+                  "// THEN el sistema responde HTTP 200 con mis datos y mi rol",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna los datos del usuario autenticado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.username).to.eql('cliente');",
+                  "    pm.expect(json.rol_nombre).to.eql('Cliente');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/perfil/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Consultar perfil autenticado\n\n- **Dado (Given):** que soy el cliente autenticado con un token válido\n- **Cuando (When):** envío GET /api/auth/perfil/\n- **Entonces (Then):** el sistema responde HTTP 200 con mis datos y mi rol\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar consulta de perfil sin token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar consulta de perfil sin token",
+                  "// GIVEN que no envío el encabezado Authorization"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que no envío el encabezado Authorization",
+                  "// WHEN envío GET /api/auth/perfil/",
+                  "// THEN el sistema responde HTTP 401",
+                  "pm.test(\"Entonces el sistema responde HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/perfil/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar consulta de perfil sin token\n\n- **Dado (Given):** que no envío el encabezado Authorization\n- **Cuando (When):** envío GET /api/auth/perfil/\n- **Entonces (Then):** el sistema responde HTTP 401\n\nRol: Anónimo"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Gestión de usuarios",
+      "description": "Controlador: UsuarioViewSet (/api/usuarios/)",
+      "item": [
+        {
+          "name": "Listar usuarios como administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar usuarios como administrador",
+                  "// GIVEN que soy un administrador autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un administrador autenticado",
+                  "// WHEN envío GET /api/usuarios/",
+                  "// THEN el sistema responde HTTP 200 con la lista de usuarios sin hashes de contraseña",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y retorna una lista no vacía de usuarios\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Y ningún usuario expone su contraseña\", function () {",
+                  "    const json = pm.response.json();",
+                  "    json.forEach(u => pm.expect(u).to.not.have.any.keys('password', 'password_hash'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar usuarios como administrador\n\n- **Dado (Given):** que soy un administrador autenticado\n- **Cuando (When):** envío GET /api/usuarios/\n- **Entonces (Then):** el sistema responde HTTP 200 con la lista de usuarios sin hashes de contraseña\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que un cliente liste usuarios",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que un cliente liste usuarios",
+                  "// GIVEN que soy un cliente autenticado (sin rol Administrador)"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un cliente autenticado (sin rol Administrador)",
+                  "// WHEN envío GET /api/usuarios/",
+                  "// THEN el sistema responde HTTP 403",
+                  "pm.test(\"Entonces el sistema responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que un cliente liste usuarios\n\n- **Dado (Given):** que soy un cliente autenticado (sin rol Administrador)\n- **Cuando (When):** envío GET /api/usuarios/\n- **Entonces (Then):** el sistema responde HTTP 403\n\nRol: Cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear usuario encargado de inventario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Crear usuario encargado de inventario",
+                  "// GIVEN que soy administrador y conozco el id del rol «Encargado de inventario»",
+                  "// GIVEN: el id del rol «Encargado de inventario» y un username nuevo",
+                  "pm.collectionVariables.set('nuevo_staff', 'staff_' + Date.now());",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/roles/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_admin') } }, (err, res) => {",
+                  "    const rol = res.json().find(r => r.nombre === 'Encargado de inventario');",
+                  "    pm.collectionVariables.set('rol_inventario_id', rol.id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y conozco el id del rol «Encargado de inventario»",
+                  "// WHEN envío POST /api/usuarios/ con {nombre, email, rol_id, username, password}",
+                  "// THEN el sistema responde HTTP 201 y el usuario queda activo con ese rol",
+                  "pm.test(\"Entonces el sistema responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Y el usuario queda activo con el rol asignado\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.estado).to.eql('activo');",
+                  "    pm.expect(json.rol_nombre).to.eql('Encargado de inventario');",
+                  "    pm.collectionVariables.set('nuevo_staff_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Crear usuario encargado de inventario\n\n- **Dado (Given):** que soy administrador y conozco el id del rol «Encargado de inventario»\n- **Cuando (When):** envío POST /api/usuarios/ con {nombre, email, rol_id, username, password}\n- **Entonces (Then):** el sistema responde HTTP 201 y el usuario queda activo con ese rol\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Almacenero BDD\",\n  \"email\": \"{{nuevo_staff}}@zuren.pe\",\n  \"rol_id\": \"{{rol_inventario_id}}\",\n  \"username\": \"{{nuevo_staff}}\",\n  \"password\": \"ClaveSegura2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desactivar un usuario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Desactivar un usuario",
+                  "// GIVEN que soy administrador y existe un usuario activo distinto a mí"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy administrador y existe un usuario activo distinto a mí",
+                  "// WHEN envío POST /api/usuarios/{id}/desactivar/",
+                  "// THEN el sistema responde HTTP 200 y el usuario queda en estado «inactivo»",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y se confirma la desactivación\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.mensaje).to.eql('Usuario desactivado');",
+                  "});",
+                  "// AND el usuario consultado figura como inactivo",
+                  "pm.sendRequest({ url: pm.variables.get('base_url') + '/api/usuarios/' + pm.collectionVariables.get('nuevo_staff_id') + '/', method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('token_admin') } }, (err, res) => {",
+                  "    pm.test('Y el usuario queda en estado inactivo', () => pm.expect(res.json().estado).to.eql('inactivo'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/{{nuevo_staff_id}}/desactivar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{nuevo_staff_id}}",
+                "desactivar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Desactivar un usuario\n\n- **Dado (Given):** que soy administrador y existe un usuario activo distinto a mí\n- **Cuando (When):** envío POST /api/usuarios/{id}/desactivar/\n- **Entonces (Then):** el sistema responde HTTP 200 y el usuario queda en estado «inactivo»\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir que el administrador desactive su propia cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Impedir que el administrador desactive su propia cuenta",
+                  "// GIVEN que soy el administrador autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy el administrador autenticado",
+                  "// WHEN envío POST /api/usuarios/{mi_id}/desactivar/",
+                  "// THEN el sistema responde HTTP 409 «No puedes desactivar tu propia cuenta»",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Y se explica que no puede desactivarse a sí mismo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error).to.include('propia cuenta');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/{{admin_id}}/desactivar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{admin_id}}",
+                "desactivar",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Impedir que el administrador desactive su propia cuenta\n\n- **Dado (Given):** que soy el administrador autenticado\n- **Cuando (When):** envío POST /api/usuarios/{mi_id}/desactivar/\n- **Entonces (Then):** el sistema responde HTTP 409 «No puedes desactivar tu propia cuenta»\n\nRol: Administrador"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feature: Roles",
+      "description": "Controlador: RolViewSet (/api/roles/)",
+      "item": [
+        {
+          "name": "Listar roles del sistema",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Listar roles del sistema",
+                  "// GIVEN que soy un administrador autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que soy un administrador autenticado",
+                  "// WHEN envío GET /api/roles/",
+                  "// THEN el sistema responde HTTP 200 e incluye los roles Administrador, Cliente y Encargado de inventario",
+                  "pm.test(\"Entonces el sistema responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Y existen los tres roles del negocio\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const nombres = json.map(r => r.nombre);",
+                  "    pm.expect(nombres).to.include.members(['Administrador', 'Cliente', 'Encargado de inventario']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/roles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "roles",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Listar roles del sistema\n\n- **Dado (Given):** que soy un administrador autenticado\n- **Cuando (When):** envío GET /api/roles/\n- **Entonces (Then):** el sistema responde HTTP 200 e incluye los roles Administrador, Cliente y Encargado de inventario\n\nRol: Administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar rol duplicado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escenario: Rechazar rol duplicado",
+                  "// GIVEN que ya existe el rol «Cliente»"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN que ya existe el rol «Cliente»",
+                  "// WHEN envío POST /api/roles/ con nombre «Cliente»",
+                  "// THEN el sistema responde HTTP 409",
+                  "pm.test(\"Entonces el sistema responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/roles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "roles",
+                ""
+              ]
+            },
+            "description": "**Escenario:** Rechazar rol duplicado\n\n- **Dado (Given):** que ya existe el rol «Cliente»\n- **Cuando (When):** envío POST /api/roles/ con nombre «Cliente»\n- **Entonces (Then):** el sistema responde HTTP 409\n\nRol: Administrador",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cliente\",\n  \"descripcion\": \"Duplicado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// GIVEN (colección): sesiones activas para los tres roles del sistema.",
+          "// El JWT de acceso dura 30 min: se reutiliza 25 min y luego se vuelve a iniciar sesión.",
+          "const base = pm.variables.get('base_url');",
+          "const vigente = Date.now() - Number(pm.collectionVariables.get('tokens_ts') || 0) < 25 * 60 * 1000;",
+          "if (!vigente) {",
+          "    pm.collectionVariables.set('tokens_ts', Date.now());",
+          "    [['admin', 'token_admin', 'admin_id'],",
+          "     ['cliente', 'token_cliente', 'cliente_id'],",
+          "     ['inventario', 'token_inventario', 'inventario_id']].forEach(([username, token, id]) => {",
+          "        pm.sendRequest({",
+          "            url: base + '/api/auth/login/', method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ username, password: pm.variables.get('demo_password') }) }",
+          "        }, (err, res) => {",
+          "            if (err || res.code !== 200) { console.error('Login fallido para ' + username); return; }",
+          "            pm.collectionVariables.set(token, res.json().token);",
+          "            pm.collectionVariables.set(id, res.json().usuario_id);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// AND (todas las requests): la API responde en menos de 2 segundos con JSON o archivo",
+          "pm.test(\"Y responde en menos de 2 s\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "token_inventario",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "cliente_id",
+      "value": ""
+    },
+    {
+      "key": "inventario_id",
+      "value": ""
+    },
+    {
+      "key": "tokens_ts",
+      "value": ""
+    }
+  ]
+}
