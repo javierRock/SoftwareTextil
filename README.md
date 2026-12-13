@@ -51,7 +51,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 | Condori Pallardel, Alejandro | Inventario | `feature/inventario-alejandro` |
 | Quispe Suarez, Angelo Josué | Pedidos | `feature/pedidos-angelo` |
 | Peñalva Humire, Javier Alonzo | Pagos | `feature/pagos-javier` |
-| FERNANDO ANTONIO GAMA LLICAHUA | Despachos | `feature/despachos-fernando` |
+| Gama Llicahua, Fernando Antonio   | Despachos | `feature/despachos-fernando` |
 
 La asignación se materializa en apps Django por contexto y se documenta en [`docs/guias/`](docs/guias/). Las ramas se integran mediante Pull Request (PR) hacia `dev`; `main` representa la versión estable.
 
