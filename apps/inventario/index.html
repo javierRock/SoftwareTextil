@@ -449,6 +449,8 @@
     .overlay {
       position: fixed; inset: 0;
       background: rgba(0,0,0,0.2);
+      border: 0;
+      padding: 0;
       z-index: 30;
       opacity: 0;
       pointer-events: none;
@@ -852,7 +854,7 @@
   </div>
 
   <!-- OVERLAY -->
-  <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+  <button type="button" class="overlay" id="overlay" aria-label="Cerrar panel" tabindex="-1" onclick="closeDrawer()"></button>
 
   <!-- DRAWER -->
   <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Registrar ingreso">
