@@ -70,6 +70,7 @@ CatalogRow.propTypes = {
     nombre: PropTypes.string,
   })),
   item: PropTypes.shape({
+    categoria_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     categoria_nombre: PropTypes.string,
     nombre: PropTypes.string,
     estado: PropTypes.string,
