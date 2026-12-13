@@ -65,6 +65,7 @@ function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
 CatalogRow.propTypes = {
   item: PropTypes.shape({
     nombre: PropTypes.string,
+    descripcion: PropTypes.string,
   }).isRequired,
 };
 
