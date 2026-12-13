@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useState } from 'react';
 
 import { Button, Drawer, Field, Icon, PageHeader, State, Status, SubmitMessage, formatDate } from '../components/ui';
@@ -17,6 +18,10 @@ export function DashboardPage() {
 }
 
 function Metric({ icon, label, value, note, danger }) { return <article className={`metric-card ${danger ? 'metric-card--danger' : ''}`}><div><p>{label}</p><Icon name={icon}/></div><strong>{value}</strong><span>{note}</span></article>; }
+
+Metric.propTypes = {
+  danger: PropTypes.bool,
+};
 
 export function InventoryPage() {
   const resource = useApi((signal) => api.stock.grouped('', { signal }), []);
