@@ -1,3 +1,7 @@
+function etiquetaDeAccion(user) {
+  return user.estado === "activo" ? "Desactivar" : "Activar";
+}
+
 function accionDeUsuario(user) {
   return user.estado === "activo" ? "desactivar" : "activar";
 }
@@ -114,7 +118,7 @@ async function loadUsers() {
                 <td><span class="status ${user.estado}">${escapeHtml(user.estado)}</span></td>
                 <td>${user.id === state.profile.id
                     ? '<span class="status">Tu cuenta</span>'
-                    : `<button class="secondary-button row-action" data-user="${user.id}" data-action="${accionDeUsuario(user)}">${user.estado === "activo" ? "Desactivar" : "Activar"}</button>`
+                    : `<button class="secondary-button row-action" data-user="${user.id}" data-action="${accionDeUsuario(user)}">${etiquetaDeAccion(user)}</button>`
                 }</td>
             </tr>
         `).join("") || '<tr><td colspan="4">No hay usuarios registrados.</td></tr>';
