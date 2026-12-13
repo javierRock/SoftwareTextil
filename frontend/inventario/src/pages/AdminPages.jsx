@@ -80,6 +80,7 @@ CatalogRow.propTypes = {
     prenda_nombre: PropTypes.string,
     prenda_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     prenda: PropTypes.string,
+    talla: PropTypes.string,
     activa: PropTypes.bool,
   }).isRequired,
 };
