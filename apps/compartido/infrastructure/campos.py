@@ -22,7 +22,7 @@ LONGITUD_MONEDA = 3
 
 def valores(enumeracion: type[StrEnum]) -> list[str]:
     """Devuelve los valores del enum, para `__in` y `CheckConstraint`."""
-    return [miembro.value for miembro in enumeracion]
+    return [miembro.value for miembro in enumeracion.__members__.values()]
 
 
 def opciones(enumeracion: type[StrEnum]) -> list[tuple[str, str]]:
