@@ -71,6 +71,7 @@ export function Field({ label, hint, children }) {
 }
 
 Field.propTypes = {
+  label: PropTypes.string,
   hint: PropTypes.string,
 };
 
