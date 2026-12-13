@@ -26,6 +26,10 @@ export function Icon({ name, size = 20 }) {
   return <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.box}</svg>;
 }
 
+Icon.propTypes = {
+  name: PropTypes.string,
+};
+
 export function PageHeader({ eyebrow, title, description, actions }) {
   return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1>{description && <p className="lede">{description}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</header>;
 }
