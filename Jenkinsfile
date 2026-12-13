@@ -85,7 +85,7 @@ pipeline {
                           -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
                           -Dsonar.projectName="$SONAR_PROJECT_KEY" \
                           -Dsonar.python.coverage.reportPaths=build/reports/coverage.xml \
-                          -Dsonar.scanner.metadataFilePath=build/reports/sonar-task.txt \
+                          -Dsonar.scanner.metadataFilePath="$PWD/build/reports/sonar-task.txt" \
                           -Dsonar.qualitygate.wait=true \
                           -Dsonar.qualitygate.timeout=300 \
                           > build/reports/sonar-scanner.log 2>&1 || result=$?
