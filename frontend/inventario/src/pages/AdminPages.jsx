@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useState } from 'react';
 
 import { Button, Drawer, Field, PageHeader, State, Status, SubmitMessage, formatDate, formatMoney } from '../components/ui';
@@ -60,6 +61,12 @@ function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
   if (tab === 'categorias') return <tr><td data-label="Nombre"><strong>{item.nombre}</strong></td><td data-label="Descripción">{item.descripcion || 'Sin descripción'}</td></tr>;
   return <tr><td data-label="Nombre"><strong>{item.nombre}</strong></td><td data-label="Atributos">{Object.keys(item.atributos_base || {}).join(', ') || 'Sin atributos'}</td><td data-label="Estado"><Status>{item.activo ? 'activo' : 'inactivo'}</Status></td><td data-label="Acción"><button className="text-button" onClick={() => onToggle(item)}>{item.activo ? 'Desactivar' : 'Activar'}</button></td></tr>;
 }
+
+CatalogRow.propTypes = {
+  item: PropTypes.shape({
+    nombre: PropTypes.string,
+  }).isRequired,
+};
 
 export function UsersPage() {
   const users = useApi((signal) => api.users.list(null, { signal }), []);
