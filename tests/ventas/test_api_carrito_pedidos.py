@@ -266,9 +266,7 @@ def test_cliente_no_consulta_ni_cancela_pedido_ajeno(
     assert api.post(f"/api/ventas/pedidos/{pedido.id}/cancelar/").status_code == 403
 
 
-def test_admin_lista_y_consulta_todos_los_pedidos(
-    crear_usuario, crear_carrito
-) -> None:
+def test_admin_lista_y_consulta_todos_los_pedidos(crear_usuario, crear_carrito) -> None:
     clientes = [crear_usuario(nombre=f"Cliente {indice}") for indice in range(2)]
     pedidos = [
         PedidoModel.objects.create(

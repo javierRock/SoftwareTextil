@@ -1,0 +1,225 @@
+{
+  "info": {
+    "name": "SoftwareTextil · Inventario",
+    "_postman_id": "56ac0b55-43f1-52e6-99c8-d3f7984222ee",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login inventario",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"inventario\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el usuario demo inventario WHEN POST /api/auth/login/ THEN 200 y login inventario",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Login inventario\", () => { pm.expect(pm.response.json()).to.include.keys('token', 'access', 'refresh', 'usuario_id'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", pm.response.json().token);",
+                  "  pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "item": [
+        {
+          "name": "Lista existencias",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/stock/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/stock/ THEN 200 y lista existencias",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista existencias\", () => { pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alertas de reposición",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/stock/bajo-minimo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "bajo-minimo",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/stock/bajo-minimo/ THEN 200 y alertas de reposición",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Alertas de reposición\", () => { pm.expect(pm.response.json().some(alerta => alerta.faltante > 0)).to.equal(true); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bloquea el acceso anónimo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/stock/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                ""
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN una sesión ausente WHEN GET /api/stock/ THEN 401 y bloquea el acceso anónimo",
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Contrato: Bloquea el acceso anónimo\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Movimientos",
+      "item": [
+        {
+          "name": "Valida la entrada de stock",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/stock/ingresos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "ingresos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un encargado autenticado WHEN POST /api/stock/ingresos/ THEN 400 y valida la entrada de stock",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato: Valida la entrada de stock\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

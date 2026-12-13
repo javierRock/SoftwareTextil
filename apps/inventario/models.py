@@ -11,7 +11,7 @@ from apps.compartido.infrastructure.campos import (
     check_no_negativo,
     check_positivo,
 )
-from apps.compartido.infrastructure.models import ModeloBase
+from apps.compartido.infrastructure.models import MODELO_USUARIO, ModeloBase
 
 
 class StockVarianteModel(ModeloBase):
@@ -38,9 +38,7 @@ class StockVarianteModel(ModeloBase):
             check_no_negativo("cantidad_reservada", "stock_reservada_no_negativa"),
             check_no_negativo("nivel_minimo", "stock_nivel_minimo_no_negativo"),
             models.CheckConstraint(
-                condition=models.Q(
-                    cantidad_reservada__lte=models.F("cantidad_actual")
-                ),
+                condition=models.Q(cantidad_reservada__lte=models.F("cantidad_actual")),
                 name="stock_reservada_no_excede_actual",
             ),
         ]
@@ -61,7 +59,7 @@ class MovimientoInventarioModel(ModeloBase):
     cantidad = models.IntegerField()
     motivo = models.TextField()
     registrado_por = models.ForeignKey(
-        "usuarios.UsuarioModel",
+        MODELO_USUARIO,
         on_delete=models.PROTECT,
         related_name="movimientos_registrados",
     )

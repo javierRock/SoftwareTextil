@@ -6,17 +6,20 @@ concretos; los recibe de las fabricas del modulo a traves de atributos de
 clase, que las pruebas pueden reemplazar por dobles en memoria (DIP).
 """
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from apps.compartido.domain.errors import DominioError
-from apps.usuarios.presentation.permissions import (
+from apps.compartido.presentation.permissions import (
     EsAdministrador,
     EsCliente,
     EsPersonalInventario,
 )
+from apps.compartido.presentation.schema import ID_UUID
 from apps.ventas.pedidos.domain.errors import PedidoNoPerteneceAClienteError
 from apps.ventas.pedidos.infrastructure.factories import (
     construir_consulta_pedidos,
@@ -30,7 +33,14 @@ from apps.ventas.pedidos.presentation.serializers import (
 from apps.ventas.presentation.errores import respuesta_entrada_invalida
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[OpenApiParameter("cliente_id", OpenApiTypes.UUID)]),
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=CrearPedidoSerializer),
+    cancelar=extend_schema(parameters=[ID_UUID], request=None),
+)
 class PedidoViewSet(viewsets.ViewSet):
+    serializer_class = PedidoSerializer
     construir_servicio = staticmethod(construir_servicio_pedidos)
     construir_consulta = staticmethod(construir_consulta_pedidos)
 
@@ -66,11 +76,10 @@ class PedidoViewSet(viewsets.ViewSet):
     def retrieve(self, request, pk=None):
         try:
             pedido = self.construir_consulta().obtener(pk)
-            if (
-                request.user.rol.casefold()
-                not in {"administrador", "encargado de inventario"}
-                and pedido.cliente_id != str(request.user.id)
-            ):
+            if request.user.rol.casefold() not in {
+                "administrador",
+                "encargado de inventario",
+            } and pedido.cliente_id != str(request.user.id):
                 raise PedidoNoPerteneceAClienteError
         except DominioError as exc:
             return respuesta_de_error_pedido(exc)

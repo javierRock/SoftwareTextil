@@ -39,6 +39,37 @@ class LoginSerializer(serializers.Serializer):
     )
 
 
+class LoginRespuestaSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+    usuario_id = serializers.UUIDField()
+    nombre = serializers.CharField()
+    email = serializers.EmailField()
+    rol = serializers.CharField()
+    expira_en = serializers.DateTimeField()
+
+
+class RefreshSerializer(serializers.Serializer):
+    refresh = serializers.CharField(max_length=2048)
+
+
+class AccessSerializer(serializers.Serializer):
+    access = serializers.CharField()
+
+
+class MensajeSerializer(serializers.Serializer):
+    mensaje = serializers.CharField()
+
+
+class RegistroRespuestaSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    nombre = serializers.CharField()
+    email = serializers.EmailField()
+    username = serializers.CharField()
+    rol = serializers.CharField()
+
+
 class CrearUsuarioSerializer(serializers.Serializer):
     nombre = serializers.CharField(max_length=120)
     email = serializers.EmailField()

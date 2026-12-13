@@ -1,0 +1,264 @@
+{
+  "info": {
+    "name": "SoftwareTextil · Catalogo",
+    "_postman_id": "883c0704-db44-5477-9363-38a08a7cab6e",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el usuario demo admin WHEN POST /api/auth/login/ THEN 200 y login admin",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Login admin\", () => { pm.expect(pm.response.json()).to.include.keys('token', 'access', 'refresh', 'usuario_id'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", pm.response.json().token);",
+                  "  pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Prendas",
+      "item": [
+        {
+          "name": "Camisa de la demo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/prendas/?texto=Camisa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "texto",
+                  "value": "Camisa"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/prendas/?texto=Camisa THEN 200 y camisa de la demo",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Camisa de la demo\", () => { pm.expect(pm.response.json().map(prenda => prenda.nombre)).to.include('Camisa Lino Norte'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prenda inexistente",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/prendas/00000000-0000-4000-8000-000000000000/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                "00000000-0000-4000-8000-000000000000",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/prendas/00000000-0000-4000-8000-000000000000/ THEN 404 y prenda inexistente",
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato: Prenda inexistente\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechaza prenda incompleta",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/prendas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prendas",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un admin autenticado WHEN POST /api/prendas/ THEN 400 y rechaza prenda incompleta",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato: Rechaza prenda incompleta\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "item": [
+        {
+          "name": "Lista categorías",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/categorias/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/categorias/ THEN 200 y lista categorías",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista categorías\", () => { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tipos de producto",
+      "item": [
+        {
+          "name": "Lista tipos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/tipos-producto/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tipos-producto",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/tipos-producto/ THEN 200 y lista tipos",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista tipos\", () => { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

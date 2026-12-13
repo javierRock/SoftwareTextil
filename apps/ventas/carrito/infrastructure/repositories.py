@@ -64,9 +64,7 @@ class DjangoRepositorioCarrito(RepositorioCarrito):
         model = self._consulta().filter(id=carrito_id).first()
         return _carrito_from_model(model) if model else None
 
-    def buscar_por_id_para_actualizar(
-        self, carrito_id: str
-    ) -> CarritoCompras | None:
+    def buscar_por_id_para_actualizar(self, carrito_id: str) -> CarritoCompras | None:
         if uuid_valido(carrito_id) is None:
             return None
         model = self._consulta().select_for_update().filter(id=carrito_id).first()

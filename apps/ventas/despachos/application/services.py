@@ -6,7 +6,7 @@ from contextlib import AbstractContextManager, nullcontext
 from django.db import IntegrityError
 
 from apps.compartido.domain.enums import EstadoPedido
-from apps.inventario.domain.excepciones import StockNoEncontradoError
+from apps.inventario.application.reservas import consumir_reservas
 from apps.inventario.domain.repositorios import (
     RepositorioInventario,
     RepositorioMovimientoInventario,
@@ -95,21 +95,13 @@ class ServicioDespachos:
         pedido = self.repo_pedidos.buscar_por_id_para_actualizar(despacho.pedido_id)
         if pedido is None:
             raise PedidoDespachoNoEncontradoError
-        for detalle in sorted(pedido.detalles, key=lambda item: item.variante_id):
-            stock = self.inventario.buscar_por_variante_bloqueada(
-                detalle.variante_id
-            )
-            if stock is None:
-                raise StockNoEncontradoError(
-                    "No existe stock para una variante del despacho"
-                )
-            movimiento = stock.despachar_reserva(
-                detalle.cantidad,
-                f"Despacho del pedido {pedido.id}",
-                despacho.responsable_id,
-            )
-            self.inventario.guardar(stock)
-            self.movimientos.guardar(movimiento)
+        consumir_reservas(
+            ((detalle.variante_id, detalle.cantidad) for detalle in pedido.detalles),
+            inventario=self.inventario,
+            movimientos=self.movimientos,
+            motivo=f"Despacho del pedido {pedido.id}",
+            responsable_id=despacho.responsable_id,
+        )
 
     def cancelar(self, despacho_id: str) -> Despacho:
         with self.unidad_trabajo():
@@ -124,9 +116,7 @@ class ServicioDespachos:
     def listar(self) -> list[Despacho]:
         return self.repo_despachos.listar()
 
-    def _obtener(
-        self, despacho_id: str, para_actualizar: bool = False
-    ) -> Despacho:
+    def _obtener(self, despacho_id: str, para_actualizar: bool = False) -> Despacho:
         buscador = (
             self.repo_despachos.buscar_por_id_para_actualizar
             if para_actualizar

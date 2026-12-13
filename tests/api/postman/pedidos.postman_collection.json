@@ -1,0 +1,321 @@
+{
+  "info": {
+    "name": "SoftwareTextil · Pedidos",
+    "_postman_id": "050722a2-2900-5bde-a1a3-24cf92723e9e",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Registra un cliente de prueba",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/registro/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Cliente de CI\", \"username\": \"{{cliente_ci}}\", \"email\": \"{{cliente_ci}}@example.com\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"cliente_ci\", \"ci-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un usuario único WHEN POST /api/auth/registro/ THEN 201 y registra un cliente de prueba",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Registra un cliente de prueba\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login {{cliente_ci}}",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{cliente_ci}}\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el usuario demo {{cliente_ci}} WHEN POST /api/auth/login/ THEN 200 y login {{cliente_ci}}",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Login {{cliente_ci}}\", () => { pm.expect(pm.response.json()).to.include.keys('token', 'access', 'refresh', 'usuario_id'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", pm.response.json().token);",
+                  "  pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Carrito",
+      "item": [
+        {
+          "name": "Crea un carrito",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un cliente autenticado WHEN POST /api/ventas/carritos/ THEN 201 y crea un carrito",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Crea un carrito\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista carritos propios",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/carritos/ THEN 200 y lista carritos propios",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista carritos propios\", () => { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Carrito inexistente",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/00000000-0000-4000-8000-000000000000/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "00000000-0000-4000-8000-000000000000",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/carritos/00000000-0000-4000-8000-000000000000/ THEN 404 y carrito inexistente",
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato: Carrito inexistente\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "item": [
+        {
+          "name": "Lista pedidos propios",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/pedidos/ THEN 200 y lista pedidos propios",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista pedidos propios\", () => { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exige carrito al crear pedido",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un cliente autenticado WHEN POST /api/ventas/pedidos/ THEN 400 y exige carrito al crear pedido",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato: Exige carrito al crear pedido\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

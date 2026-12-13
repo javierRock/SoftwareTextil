@@ -10,7 +10,7 @@ from unittest.mock import create_autospec
 
 import pytest
 
-from apps.catalogo.application.services import ServicioCatalogo
+from apps.catalogo.application.services import DatosComercialesPrenda, ServicioCatalogo
 from apps.catalogo.domain.excepciones import RecursoNoEncontradoError, ValidacionError
 from apps.catalogo.domain.prenda import Categoria, PrendaFabrica
 from apps.catalogo.domain.repositorios import RepositorioCatalogo, RepositorioPrenda
@@ -32,10 +32,10 @@ class TestServicioCatalogoConMocks:
             "precio_monto": "39.90",
             "precio_moneda": "PEN",
             "categoria_id": "c-1",
-            "registrado_por": None,
-            "tallas": ["S", "M"],
         } | cambios
-        return self.servicio.crear_prenda(**datos)
+        return self.servicio.crear_prenda(
+            DatosComercialesPrenda(**datos), registrado_por=None, tallas=["S", "M"]
+        )
 
     def test_crear_prenda_valida_categoria_y_guarda(self) -> None:
         prenda = self._crear()
@@ -59,6 +59,24 @@ class TestServicioCatalogoConMocks:
             self._crear(tipo_producto_id="t-x")
 
         self.repo_catalogo.buscar_tipo.assert_called_once_with("t-x")
+        self.repo_prenda.guardar.assert_not_called()
+
+    def test_actualizar_con_tipo_inexistente_conserva_la_prenda(self) -> None:
+        prenda = PrendaFabrica.crear(
+            "Polo", "", Dinero(Decimal("10.00")), "c-1", None, tallas=["M"]
+        )
+        self.repo_prenda.buscar_por_id.return_value = prenda
+        self.repo_catalogo.buscar_tipo.return_value = None
+
+        with pytest.raises(
+            RecursoNoEncontradoError, match="El tipo de producto no existe"
+        ):
+            self.servicio.actualizar_prenda(
+                prenda.id,
+                DatosComercialesPrenda("Polo nuevo", "", "39.90", "PEN", "c-1", "t-x"),
+            )
+
+        assert prenda.nombre == "Polo"
         self.repo_prenda.guardar.assert_not_called()
 
     @pytest.mark.parametrize("monto", ["abc", "-5", "0"])

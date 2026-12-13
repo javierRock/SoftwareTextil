@@ -14,9 +14,9 @@ from apps.catalogo.presentation.errors import ManejoErroresCatalogoMixin
 
 class VistaErrorCatalogo(ManejoErroresCatalogoMixin, APIView):
     excepcion = CatalogoError
-    permission_classes = [AllowAny]
+    permission_classes = (AllowAny,)
 
-    def get(self, request):
+    def get(self, _request):
         raise self.excepcion("Error de prueba")
 
 
@@ -53,12 +53,12 @@ def test_excepciones_de_negocio_comparten_una_base() -> None:
 @pytest.mark.django_db
 def test_error_inesperado_conserva_respuesta_http_500(monkeypatch) -> None:
     class ServicioConFallo:
-        def buscar_prendas(self, **kwargs):
+        def buscar_prendas(self, **_kwargs):
             raise RuntimeError("Fallo inesperado")
 
     monkeypatch.setattr(
         "apps.catalogo.presentation.views._servicio",
-        lambda: ServicioConFallo(),
+        ServicioConFallo,
     )
     cliente = APIClient()
     cliente.raise_request_exception = False

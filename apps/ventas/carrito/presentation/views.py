@@ -6,12 +6,14 @@ concretos; los recibe de las fabricas del modulo a traves de atributos de
 clase, que las pruebas pueden reemplazar por dobles en memoria (DIP).
 """
 
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
-from apps.usuarios.presentation.permissions import EsAdministrador, EsCliente
+from apps.compartido.presentation.permissions import EsAdministrador, EsCliente
+from apps.compartido.presentation.schema import ID_UUID
 from apps.ventas.carrito.domain.errors import (
     CarritoError,
     CarritoNoPerteneceAClienteError,
@@ -30,7 +32,12 @@ from apps.ventas.carrito.presentation.serializers import (
 from apps.ventas.presentation.errores import respuesta_entrada_invalida
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=None),
+)
 class CarritoViewSet(viewsets.ViewSet):
+    serializer_class = CarritoSerializer
     construir_servicio = staticmethod(construir_servicio_compras)
     construir_consulta = staticmethod(construir_consulta_carritos)
 
@@ -68,6 +75,18 @@ class CarritoViewSet(viewsets.ViewSet):
             return respuesta_de_error_carrito(exc)
         return Response(CarritoSerializer(carrito).data)
 
+    @extend_schema(
+        methods=["POST"],
+        parameters=[ID_UUID],
+        request=AgregarItemSerializer,
+        responses={201: CarritoSerializer},
+    )
+    @extend_schema(
+        methods=["DELETE"],
+        parameters=[ID_UUID],
+        request=QuitarItemSerializer,
+        responses={200: CarritoSerializer},
+    )
     @action(detail=True, methods=["post", "delete"], url_path="items")
     def items(self, request, pk=None):
         # Una sola ruta para items/: POST agrega, DELETE quita. Antes eran dos

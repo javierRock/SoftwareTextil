@@ -1,5 +1,6 @@
 """Serializers DRF para pagos."""
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from apps.compartido.domain.enums import MetodoPago
@@ -74,3 +75,11 @@ class PagoSerializer(serializers.Serializer):
     referencia = serializers.CharField(read_only=True)
     estado = serializers.CharField(read_only=True)
     fecha = serializers.DateTimeField(read_only=True)
+
+
+@extend_schema_serializer(many=False)
+class PaginaPagosSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    pagina = serializers.IntegerField()
+    tamano = serializers.IntegerField()
+    resultados = PagoSerializer(many=True)

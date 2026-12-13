@@ -3,13 +3,15 @@
 from collections.abc import Callable
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.usuarios.presentation.permissions import EsAdministrador, EsCliente
+from apps.compartido.presentation.permissions import EsAdministrador, EsCliente
+from apps.compartido.presentation.schema import ID_UUID
 from apps.ventas.pagos.application.services import ServicioPagos
 from apps.ventas.pagos.domain.excepciones import (
     ErrorPago,
@@ -27,6 +29,7 @@ from apps.ventas.pagos.infrastructure.repositories import DjangoRepositorioPago
 from apps.ventas.pagos.presentation.serializers import (
     CrearPagoSerializer,
     FiltroPagosSerializer,
+    PaginaPagosSerializer,
     PagoSerializer,
 )
 
@@ -75,8 +78,20 @@ def _ejecutar_caso_uso(
     return Response(PagoSerializer(resultado).data, status=estado_exitoso)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[FiltroPagosSerializer],
+        responses={200: PaginaPagosSerializer},
+    ),
+    retrieve=extend_schema(parameters=[ID_UUID]),
+    create=extend_schema(request=CrearPagoSerializer),
+    aprobar=extend_schema(parameters=[ID_UUID], request=None),
+    rechazar=extend_schema(parameters=[ID_UUID], request=None),
+)
 class PagoViewSet(viewsets.ViewSet):
     """Expone pagos con autorizacion por rol y reglas en la aplicacion."""
+
+    serializer_class = PagoSerializer
 
     def get_permissions(self) -> list[BasePermission]:
         if self.action == "create":
