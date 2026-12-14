@@ -69,6 +69,8 @@ export function State({ loading, error, empty, onRetry, children }) {
 }
 
 State.propTypes = {
+  loading: PropTypes.bool,
+  children: PropTypes.node,
   onRetry: PropTypes.func,
   empty: PropTypes.bool,
 };
