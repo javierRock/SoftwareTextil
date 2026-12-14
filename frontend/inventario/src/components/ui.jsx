@@ -57,6 +57,10 @@ export function Status({ children }) {
   return <span className={`status status--${status}`}>{String(children || 'Sin estado').replaceAll('_', ' ')}</span>;
 }
 
+Status.propTypes = {
+  children: PropTypes.node,
+};
+
 export function State({ loading, error, empty, onRetry, children }) {
   if (loading) return <div className="state-card" role="status"><span className="spinner"/><strong>Preparando información</strong><p>Un momento, estamos sincronizando con Zuren.</p></div>;
   if (error) return <div className="state-card state-card--error" role="alert"><Icon name="alert" size={28}/><strong>No pudimos cargar esta sección</strong><p>{error}</p>{onRetry && <Button variant="secondary" onClick={onRetry}>Reintentar</Button>}</div>;
