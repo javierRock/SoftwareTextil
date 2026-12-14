@@ -73,6 +73,7 @@ State.propTypes = {
   children: PropTypes.node,
   onRetry: PropTypes.func,
   empty: PropTypes.bool,
+  error: PropTypes.string,
 };
 
 export function Field({ label, hint, children }) {
