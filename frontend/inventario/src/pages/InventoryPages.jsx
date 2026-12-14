@@ -21,6 +21,7 @@ function Metric({ icon, label, value, note, danger }) { return <article classNam
 
 Metric.propTypes = {
   icon: PropTypes.string,
+  value: PropTypes.number,
   danger: PropTypes.bool,
 };
 
