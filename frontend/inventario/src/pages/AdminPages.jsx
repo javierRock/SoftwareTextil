@@ -85,6 +85,7 @@ CatalogRow.propTypes = {
     sku: PropTypes.string,
     color: PropTypes.string,
     precio_moneda: PropTypes.string,
+    atributos_base: PropTypes.objectOf(PropTypes.any),
   }).isRequired,
   onToggle: PropTypes.func.isRequired,
 };
