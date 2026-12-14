@@ -144,7 +144,7 @@ class Command(BaseCommand):
                         "color": color,
                         "activa": True,
                         "precio_monto": None,
-                        "precio_moneda": None,
+                        "precio_moneda": "",
                     },
                 )
                 StockVarianteModel.objects.update_or_create(

@@ -227,5 +227,5 @@ class DjangoRepositorioIntentoLogin(RepositorioIntentoLogin):
             username=intento.username,
             ip=intento.ip or None,
             exitoso=intento.exitoso,
-            motivo_fallo=intento.motivo_fallo,
+            motivo_fallo=intento.motivo_fallo or "",
         )

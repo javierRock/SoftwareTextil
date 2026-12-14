@@ -182,6 +182,46 @@ def test_variantes_exponen_precio_heredado_stock_y_filtros(cliente_admin) -> Non
     assert admin.delete(f"/api/variantes/{creada.data['id']}/").status_code == 204
 
 
+def test_variante_sin_precio_propio_guarda_moneda_vacia_y_expone_null(
+    cliente_admin,
+) -> None:
+    categoria = CategoriaModel.objects.create(nombre="Herencia")
+    prenda = PrendaModel.objects.create(
+        nombre="Casaca",
+        precio_monto="99.90",
+        precio_moneda="PEN",
+        categoria=categoria,
+    )
+    admin, _ = cliente_admin
+    creada = admin.post(
+        "/api/variantes/",
+        {
+            "prenda_id": str(prenda.id),
+            "sku": "CASACA-M-NEGRO",
+            "talla": "M",
+            "color": "NEGRO",
+            "precio_monto": "120.00",
+            "precio_moneda": "PEN",
+        },
+        format="json",
+    )
+    assert creada.status_code == 201
+    url = f"/api/variantes/{creada.data['id']}/"
+
+    sin_precio = admin.patch(
+        url,
+        {"precio_monto": None, "precio_moneda": None},
+        format="json",
+    )
+
+    assert sin_precio.status_code == 200
+    assert sin_precio.data["precio_moneda"] is None
+    assert sin_precio.data["precio_efectivo"] == "99.90"
+    assert VariantePrendaModel.objects.get(id=creada.data["id"]).precio_moneda == ""
+    assert admin.patch(url, {"activa": False}, format="json").status_code == 200
+    assert admin.patch(url, {"precio_monto": "80.00"}, format="json").status_code == 400
+
+
 @override_settings(MEDIA_URL="/media/")
 def test_prenda_acepta_imagen_multipart_y_expone_url(cliente_admin, tmp_path) -> None:
     categoria = CategoriaModel.objects.create(nombre="Imagenes")

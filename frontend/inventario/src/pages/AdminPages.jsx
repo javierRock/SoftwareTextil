@@ -65,6 +65,10 @@ function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
 
 CatalogRow.propTypes = {
   tab: PropTypes.string.isRequired,
+  categories: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    nombre: PropTypes.string,
+  })),
   garments: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string,
     nombre: PropTypes.string,
@@ -82,8 +86,13 @@ CatalogRow.propTypes = {
     prenda: PropTypes.string,
     talla: PropTypes.string,
     activa: PropTypes.bool,
+    sku: PropTypes.string,
+    color: PropTypes.string,
+    precio_moneda: PropTypes.string,
+    atributos_base: PropTypes.objectOf(PropTypes.any),
   }).isRequired,
   onToggle: PropTypes.func.isRequired,
+  onRemove: PropTypes.func,
 };
 
 export function UsersPage() {

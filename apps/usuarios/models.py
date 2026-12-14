@@ -154,7 +154,7 @@ class IntentoLoginModel(ModeloBase):
     fecha = models.DateTimeField(auto_now_add=True)
     ip = models.GenericIPAddressField(null=True, blank=True)
     exitoso = models.BooleanField(default=False)
-    motivo_fallo = models.CharField(max_length=120, null=True, blank=True)
+    motivo_fallo = models.CharField(max_length=120, blank=True, default="")
 
     class Meta:
         db_table = "intentos_login"

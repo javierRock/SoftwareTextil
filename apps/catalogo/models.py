@@ -100,14 +100,14 @@ class VariantePrendaModel(ModeloBase):
     sku = models.CharField(max_length=60, unique=True)
     talla = models.CharField(max_length=20)
     color = models.CharField(max_length=40, default="")
-    # Sin precio propio, la variante hereda el de la prenda.
+    # Sin precio propio, la variante hereda el de la prenda. La moneda vacía
+    # marca esa herencia: un texto no necesita NULL para decir "sin valor".
     precio_monto = campo_monto(null=True, blank=True)
     precio_moneda = models.CharField(
         max_length=3,
         choices=opciones(Moneda),
-        null=True,
         blank=True,
-        default=None,
+        default="",
     )
     activa = models.BooleanField(default=True)
 
@@ -122,8 +122,8 @@ class VariantePrendaModel(ModeloBase):
             # positivo: nunca un monto sin moneda ni una moneda sin monto.
             models.CheckConstraint(
                 condition=(
-                    models.Q(precio_monto__isnull=True, precio_moneda__isnull=True)
-                    | models.Q(precio_monto__gt=0, precio_moneda__isnull=False)
+                    models.Q(precio_monto__isnull=True, precio_moneda="")
+                    | (models.Q(precio_monto__gt=0) & ~models.Q(precio_moneda=""))
                 ),
                 name="variante_precio_completo",
             ),

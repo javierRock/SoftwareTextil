@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function Icon({ name, size = 20 }) {
   const paths = {
@@ -36,6 +36,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
 }
 
 PageHeader.propTypes = {
+  title: PropTypes.node,
   description: PropTypes.string,
   actions: PropTypes.node,
   eyebrow: PropTypes.string,
@@ -48,6 +49,7 @@ export function Button({ children, variant = 'primary', icon, ...props }) {
 Button.propTypes = {
   children: PropTypes.node,
   variant: PropTypes.oneOf(['primary', 'secondary']),
+  icon: PropTypes.string,
 };
 
 export function Status({ children }) {
@@ -55,16 +57,23 @@ export function Status({ children }) {
   return <span className={`status status--${status}`}>{String(children || 'Sin estado').replaceAll('_', ' ')}</span>;
 }
 
+Status.propTypes = {
+  children: PropTypes.node,
+};
+
 export function State({ loading, error, empty, onRetry, children }) {
-  if (loading) return <div className="state-card" role="status"><span className="spinner"/><strong>Preparando información</strong><p>Un momento, estamos sincronizando con Zuren.</p></div>;
+  if (loading) return <output className="state-card"><span className="spinner"/><strong>Preparando información</strong><p>Un momento, estamos sincronizando con Zuren.</p></output>;
   if (error) return <div className="state-card state-card--error" role="alert"><Icon name="alert" size={28}/><strong>No pudimos cargar esta sección</strong><p>{error}</p>{onRetry && <Button variant="secondary" onClick={onRetry}>Reintentar</Button>}</div>;
   if (empty) return <div className="state-card"><span className="state-mark">Z</span><strong>Aún no hay registros</strong><p>Cuando exista actividad aparecerá organizada aquí.</p></div>;
   return children;
 }
 
 State.propTypes = {
+  loading: PropTypes.bool,
+  children: PropTypes.node,
   onRetry: PropTypes.func,
   empty: PropTypes.bool,
+  error: PropTypes.string,
 };
 
 export function Field({ label, hint, children }) {
@@ -74,28 +83,37 @@ export function Field({ label, hint, children }) {
 Field.propTypes = {
   label: PropTypes.string,
   hint: PropTypes.string,
+  children: PropTypes.node,
 };
 
 export function Drawer({ open, title, description, onClose, children }) {
+  const dialog = useRef(null);
   useEffect(() => {
-    if (!open) return undefined;
-    function escape(event) { if (event.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
-  }, [open, onClose]);
+    const element = dialog.current;
+    if (open && element && !element.open) element.showModal();
+  }, [open]);
   if (!open) return null;
-  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section></div>;
+  function cancel(event) { event.preventDefault(); onClose(); }
+  return <dialog ref={dialog} className="drawer-layer" aria-labelledby="drawer-title" onCancel={cancel}><section className="drawer"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section><button className="drawer-backdrop" type="button" tabIndex={-1} aria-label="Cerrar formulario" onClick={onClose}/></dialog>;
 }
 
 Drawer.propTypes = {
+  title: PropTypes.node,
+  description: PropTypes.string,
+  children: PropTypes.node,
   open: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
 };
 
 export function SubmitMessage({ error, success }) {
   if (!error && !success) return null;
-  return <p className={`form-message ${error ? 'form-message--error' : ''}`} role="status">{error || success}</p>;
+  return <output className={`form-message ${error ? 'form-message--error' : ''}`}>{error || success}</output>;
 }
+
+SubmitMessage.propTypes = {
+  success: PropTypes.string,
+  error: PropTypes.string,
+};
 
 export function formatMoney(value, currency = 'PEN') {
   return new Intl.NumberFormat('es-PE', { style: 'currency', currency }).format(Number(value || 0));

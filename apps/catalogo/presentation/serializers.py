@@ -60,6 +60,14 @@ class VarianteCatalogoSerializer(serializers.ModelSerializer):
         queryset=PrendaModel.objects.all(),
         pk_field=serializers.UUIDField(format="hex_verbose"),
     )
+    # La base guarda "" cuando la variante hereda el precio; la API sigue
+    # exponiendo null para no cambiar el contrato con los clientes.
+    precio_moneda = serializers.ChoiceField(
+        choices=VariantePrendaModel._meta.get_field("precio_moneda").choices,
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+    )
     precio_efectivo = serializers.SerializerMethodField()
     moneda = serializers.SerializerMethodField()
     stock_disponible = serializers.SerializerMethodField()
@@ -95,11 +103,18 @@ class VarianteCatalogoSerializer(serializers.ModelSerializer):
             "precio_moneda",
             self.instance.precio_moneda if self.instance else None,
         )
-        if (monto is None) != (moneda is None):
+        if (monto is None) != (not moneda):
             raise serializers.ValidationError(
                 "El precio propio requiere monto y moneda; omita ambos para heredarlo."
             )
+        if "precio_moneda" in attrs:
+            attrs["precio_moneda"] = moneda or ""
         return attrs
+
+    def to_representation(self, instance):
+        datos = super().to_representation(instance)
+        datos["precio_moneda"] = datos["precio_moneda"] or None
+        return datos
 
     @staticmethod
     def get_precio_efectivo(obj) -> str:
