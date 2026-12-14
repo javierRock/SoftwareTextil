@@ -62,7 +62,7 @@ Status.propTypes = {
 };
 
 export function State({ loading, error, empty, onRetry, children }) {
-  if (loading) return <div className="state-card" role="status"><span className="spinner"/><strong>Preparando información</strong><p>Un momento, estamos sincronizando con Zuren.</p></div>;
+  if (loading) return <output className="state-card"><span className="spinner"/><strong>Preparando información</strong><p>Un momento, estamos sincronizando con Zuren.</p></output>;
   if (error) return <div className="state-card state-card--error" role="alert"><Icon name="alert" size={28}/><strong>No pudimos cargar esta sección</strong><p>{error}</p>{onRetry && <Button variant="secondary" onClick={onRetry}>Reintentar</Button>}</div>;
   if (empty) return <div className="state-card"><span className="state-mark">Z</span><strong>Aún no hay registros</strong><p>Cuando exista actividad aparecerá organizada aquí.</p></div>;
   return children;
