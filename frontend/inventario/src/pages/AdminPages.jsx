@@ -82,6 +82,7 @@ CatalogRow.propTypes = {
     prenda: PropTypes.string,
     talla: PropTypes.string,
     activa: PropTypes.bool,
+    sku: PropTypes.string,
   }).isRequired,
   onToggle: PropTypes.func.isRequired,
 };
