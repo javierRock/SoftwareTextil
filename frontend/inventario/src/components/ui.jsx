@@ -83,6 +83,7 @@ export function Field({ label, hint, children }) {
 Field.propTypes = {
   label: PropTypes.string,
   hint: PropTypes.string,
+  children: PropTypes.node,
 };
 
 export function Drawer({ open, title, description, onClose, children }) {
