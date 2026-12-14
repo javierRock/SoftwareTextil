@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function Icon({ name, size = 20 }) {
   const paths = {
@@ -87,14 +87,14 @@ Field.propTypes = {
 };
 
 export function Drawer({ open, title, description, onClose, children }) {
+  const dialog = useRef(null);
   useEffect(() => {
-    if (!open) return undefined;
-    function escape(event) { if (event.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
-  }, [open, onClose]);
+    const element = dialog.current;
+    if (open && element && !element.open) element.showModal();
+  }, [open]);
   if (!open) return null;
-  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section></div>;
+  function cancel(event) { event.preventDefault(); onClose(); }
+  return <dialog ref={dialog} className="drawer-layer" aria-labelledby="drawer-title" onCancel={cancel}><section className="drawer"><header><div><p className="eyebrow">Formulario</p><h2 id="drawer-title">{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><Icon name="close"/></button></header>{children}</section><button className="drawer-backdrop" type="button" tabIndex={-1} aria-label="Cerrar formulario" onClick={onClose}/></dialog>;
 }
 
 Drawer.propTypes = {
