@@ -20,6 +20,7 @@ export function DashboardPage() {
 function Metric({ icon, label, value, note, danger }) { return <article className={`metric-card ${danger ? 'metric-card--danger' : ''}`}><div><p>{label}</p><Icon name={icon}/></div><strong>{value}</strong><span>{note}</span></article>; }
 
 Metric.propTypes = {
+  icon: PropTypes.string,
   danger: PropTypes.bool,
 };
 
