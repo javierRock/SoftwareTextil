@@ -62,7 +62,7 @@ textarea { resize: vertical; }
 input:hover, select:hover, textarea:hover { border-color: #88958f; }
 input:focus, select:focus, textarea:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(22, 75, 59, .1); outline: 0; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.form-message { margin: 0; padding: 10px 12px; border-left: 3px solid var(--green); color: var(--green); background: #edf8f2; font-size: .85rem; }
+.form-message { display: block; margin: 0; padding: 10px 12px; border-left: 3px solid var(--green); color: var(--green); background: #edf8f2; font-size: .85rem; }
 .form-message--error { border-color: var(--red); color: var(--red); background: #fdf0ef; }
 .inline-message { color: var(--forest); font-size: .85rem; }
 

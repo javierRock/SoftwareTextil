@@ -107,7 +107,7 @@ Drawer.propTypes = {
 
 export function SubmitMessage({ error, success }) {
   if (!error && !success) return null;
-  return <p className={`form-message ${error ? 'form-message--error' : ''}`} role="status">{error || success}</p>;
+  return <output className={`form-message ${error ? 'form-message--error' : ''}`}>{error || success}</output>;
 }
 
 SubmitMessage.propTypes = {
