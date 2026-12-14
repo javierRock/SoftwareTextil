@@ -98,6 +98,9 @@ export function Drawer({ open, title, description, onClose, children }) {
 }
 
 Drawer.propTypes = {
+  title: PropTypes.node,
+  description: PropTypes.string,
+  children: PropTypes.node,
   open: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
 };
