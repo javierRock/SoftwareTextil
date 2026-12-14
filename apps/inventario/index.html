@@ -1522,60 +1522,62 @@
     }
 
     /* ─── GLOBAL KEYBOARD ─────────────────────────────────────── */
+    function deshacerUltimaOperacion() {
+      if (!lastAction || (Date.now() - lastAction.time) >= 5000) return;
+      const p = products.find(pr => pr.id === lastAction.productId);
+      if (p) { p.stock = lastAction.oldStock; }
+      lastAction = null;
+      applyFilters();
+      showToast('Operación deshecha', false);
+    }
+
+    function atajoConDrawerAbierto(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeDrawer(true);
+      }
+      if (e.key === 'Enter' && e.ctrlKey) {
+        e.preventDefault();
+        soloRegistrarSalida();
+      }
+    }
+
+    function limpiarBusqueda() {
+      const search = document.getElementById('searchInput');
+      if (document.activeElement === search) {
+        search.value = '';
+        applyFilters();
+      }
+    }
+
+    const ATAJOS_CON_CTRL = {
+      k: () => document.getElementById('searchInput').focus(),
+      i: () => openDrawer('ingreso'),
+      s: () => openDrawer('salida'),
+    };
+
+    function atajoGlobal(e) {
+      if (e.key === 'Escape') {
+        limpiarBusqueda();
+        return;
+      }
+      const atajo = (e.ctrlKey || e.metaKey) ? ATAJOS_CON_CTRL[e.key] : undefined;
+      if (atajo) {
+        e.preventDefault();
+        atajo();
+      }
+    }
+
     document.addEventListener('keydown', (e) => {
+      if (document.getElementById('concurrencyModal').classList.contains('active')) return;
       const isDrawerOpen = document.getElementById('drawer').classList.contains('open');
-      const modalOpen = document.getElementById('concurrencyModal').classList.contains('active');
-
-      if (modalOpen) return;
-
-      // Ctrl+Z — Undo
       if (e.ctrlKey && e.key === 'z' && !isDrawerOpen) {
         e.preventDefault();
-        if (lastAction && (Date.now() - lastAction.time) < 5000) {
-          const p = products.find(pr => pr.id === lastAction.productId);
-          if (p) { p.stock = lastAction.oldStock; }
-          lastAction = null;
-          applyFilters();
-          showToast('Operación deshecha', false);
-        }
+        deshacerUltimaOperacion();
         return;
       }
-
-      if (isDrawerOpen) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          closeDrawer(true);
-        }
-        if (e.key === 'Enter' && e.ctrlKey) {
-          e.preventDefault();
-          soloRegistrarSalida();
-        }
-        return;
-      }
-
-      if (e.key === 'Escape') {
-        const search = document.getElementById('searchInput');
-        if (document.activeElement === search) {
-          search.value = '';
-          applyFilters();
-        }
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        document.getElementById('searchInput').focus();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
-        e.preventDefault();
-        openDrawer('ingreso');
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-        e.preventDefault();
-        openDrawer('salida');
-      }
+      if (isDrawerOpen) atajoConDrawerAbierto(e);
+      else atajoGlobal(e);
     });
 
     /* ─── CLOSE DRAWER ON OVERLAY CLICK ───────────────────────── */
