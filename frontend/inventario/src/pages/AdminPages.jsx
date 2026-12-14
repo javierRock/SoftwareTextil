@@ -92,6 +92,7 @@ CatalogRow.propTypes = {
     atributos_base: PropTypes.objectOf(PropTypes.any),
   }).isRequired,
   onToggle: PropTypes.func.isRequired,
+  onRemove: PropTypes.func,
 };
 
 export function UsersPage() {
