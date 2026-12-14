@@ -49,6 +49,7 @@ export function Button({ children, variant = 'primary', icon, ...props }) {
 Button.propTypes = {
   children: PropTypes.node,
   variant: PropTypes.oneOf(['primary', 'secondary']),
+  icon: PropTypes.string,
 };
 
 export function Status({ children }) {
