@@ -110,6 +110,10 @@ export function SubmitMessage({ error, success }) {
   return <p className={`form-message ${error ? 'form-message--error' : ''}`} role="status">{error || success}</p>;
 }
 
+SubmitMessage.propTypes = {
+  success: PropTypes.string,
+};
+
 export function formatMoney(value, currency = 'PEN') {
   return new Intl.NumberFormat('es-PE', { style: 'currency', currency }).format(Number(value || 0));
 }
