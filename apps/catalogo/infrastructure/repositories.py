@@ -141,7 +141,7 @@ class DjangoRepositorioPrenda(RepositorioPrenda):
         ).delete()
         for variante in variantes:
             precio_monto, precio_moneda = (
-                de_dinero(variante.precio) if variante.precio else (None, None)
+                de_dinero(variante.precio) if variante.precio else (None, "")
             )
             VariantePrendaModel.objects.update_or_create(
                 id=variante.id,
