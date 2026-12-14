@@ -112,6 +112,7 @@ export function SubmitMessage({ error, success }) {
 
 SubmitMessage.propTypes = {
   success: PropTypes.string,
+  error: PropTypes.string,
 };
 
 export function formatMoney(value, currency = 'PEN') {
