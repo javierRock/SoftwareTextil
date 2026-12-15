@@ -13,21 +13,24 @@ pipeline {
     parameters {
         booleanParam(name: 'RUN_SONAR', defaultValue: true,
             description: 'Ejecutar el análisis y esperar el Quality Gate. Desactivar solo para validar la configuración de Jenkins.')
-        string(name: 'SONAR_PROJECT_KEY', defaultValue: 'softwaretextil-dev-ci',
-            description: 'Clave de CI para dev. Usar una clave separada para una comparación.')
-        string(name: 'SONAR_HOST_URL', defaultValue: 'http://127.0.0.1:9007',
+        string(name: 'SONAR_PROJECT_KEY', defaultValue: 'softwaretextil-jenkins-validation',
+            description: 'Proyecto habilitado para la credencial de análisis de Jenkins.')
+        string(name: 'SONAR_HOST_URL', defaultValue: 'http://127.0.0.1:9000',
             description: 'URL accesible desde el agente Jenkins.')
     }
     environment {
         DB_NAME = 'software_textil_quality_jenkins'
         DB_HOST = '127.0.0.1'
-        BASE_URL = 'http://127.0.0.1:8083'
     }
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
-                sh 'make clean'
+                sh '''
+                    make clean
+                    mkdir -p build/reports
+                    git rev-parse HEAD | tee build/reports/git-sha.txt
+                '''
             }
         }
         stage('Tool Check') {
@@ -84,6 +87,7 @@ pipeline {
                           -Dsonar.host.url="$SONAR_HOST_URL" \
                           -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
                           -Dsonar.projectName="$SONAR_PROJECT_KEY" \
+                          -Dsonar.scm.revision="$(cat build/reports/git-sha.txt)" \
                           -Dsonar.python.coverage.reportPaths=build/reports/coverage.xml \
                           -Dsonar.scanner.metadataFilePath="$PWD/build/reports/sonar-task.txt" \
                           -Dsonar.qualitygate.wait=true \
@@ -108,18 +112,31 @@ pipeline {
         }
         stage('Docker Deploy') {
             steps {
-                sh '''
-                    set -eu
-                    set +x
-                    export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
-                    export DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=8083
-                    export DB_NAME=software_textil_app DB_USER=postgres DB_PASSWORD="$(openssl rand -hex 24)"
-                    export SOFTWARETEXTIL_IMAGE="softwaretextil:${BUILD_NUMBER}"
-                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" up -d --wait --no-build web
-                    curl --retry 15 --retry-delay 2 --retry-connrefused --fail --silent --show-error "$BASE_URL/" -o /dev/null
-                    curl --fail --silent --show-error "$BASE_URL/static/zuren/assets/app.js" -o /dev/null
-                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" exec -T web python manage.py sembrar_demo
-                '''
+                script {
+                    env.BASE_URL = sh(returnStdout: true, script: '''
+                        set +x
+                        set -eu
+                        export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+                        export DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=0
+                        export DB_NAME=software_textil_app DB_USER=postgres DB_PASSWORD="$(openssl rand -hex 24)"
+                        export SOFTWARETEXTIL_IMAGE="softwaretextil:${BUILD_NUMBER}"
+                        project="${COMPOSE_PROJECT_NAME}-app"
+                        docker compose -p "$project" up -d --wait --no-build web >&2
+                        endpoint=$(docker compose -p "$project" port web 8000)
+                        port=${endpoint##*:}
+                        test "$port" -gt 0
+                        base_url="http://127.0.0.1:$port"
+                        root=$(curl --retry 15 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+                            -o /dev/null -w '%{http_code}' "$base_url/")
+                        js=$(curl --fail --silent --show-error \
+                            -o /dev/null -w '%{http_code}' "$base_url/static/zuren/assets/app.js")
+                        test "$root" = 200 && test "$js" = 200
+                        docker compose -p "$project" exec -T web python manage.py sembrar_demo >&2
+                        printf 'Imagen: %s\\nURL: %s\\nGET /: %s\\nGET /static/zuren/assets/app.js: %s\\n' \
+                            "$SOFTWARETEXTIL_IMAGE" "$base_url" "$root" "$js" > build/reports/docker-deploy.txt
+                        printf '%s\\n' "$base_url"
+                    ''').trim()
+                }
             }
         }
         stage('API Tests (Postman)') {

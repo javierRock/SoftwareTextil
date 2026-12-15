@@ -97,7 +97,13 @@
                 "exec": [
                   "// GIVEN datos de demostración WHEN GET /api/stock/ THEN 200 y lista existencias",
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Contrato: Lista existencias\", () => { pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty; });",
+                  "pm.test('Las existencias disponibles excluyen las reservas', () => {",
+                  "  const stocks = pm.response.json();",
+                  "  pm.expect(stocks).to.be.an('array').that.is.not.empty;",
+                  "  for (const stock of stocks) {",
+                  "    pm.expect(stock.cantidad_disponible).to.equal(stock.cantidad_actual - stock.cantidad_reservada);",
+                  "  }",
+                  "});",
                   "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
                 ]
               }
@@ -177,6 +183,27 @@
     {
       "name": "Movimientos",
       "item": [
+        {
+          "name": "Exige stock_id para consultar el historial",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/movimientos/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN personal de inventario WHEN consulta sin stock_id THEN informa que falta el stock.",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Explica cómo identificar el stock', () => pm.expect(pm.response.json().error).to.include('stock'));",
+                  "pm.test('Responde en < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Valida la entrada de stock",
           "request": {

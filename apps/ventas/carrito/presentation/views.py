@@ -6,14 +6,21 @@ concretos; los recibe de las fabricas del modulo a traves de atributos de
 clase, que las pruebas pueden reemplazar por dobles en memoria (DIP).
 """
 
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.openapi import AutoSchema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from apps.compartido.presentation.permissions import EsAdministrador, EsCliente
-from apps.compartido.presentation.schema import ID_UUID
+from apps.compartido.presentation.schema import (
+    ID_UUID,
+    REQUIERE_ROL,
+    VENTAS_INVALIDA,
+    VENTAS_OBJETO,
+)
 from apps.ventas.carrito.domain.errors import (
     CarritoError,
     CarritoNoPerteneceAClienteError,
@@ -32,11 +39,44 @@ from apps.ventas.carrito.presentation.serializers import (
 from apps.ventas.presentation.errores import respuesta_entrada_invalida
 
 
+class CarritoSchema(AutoSchema):
+    def get_operation(self, path, path_regex, path_prefix, method, registry):
+        operacion = super().get_operation(
+            path, path_regex, path_prefix, method, registry
+        )
+        # La ruta existente de retiro acepta un cuerpo incluso en DELETE.
+        if operacion and method == "DELETE":
+            componente = self.resolve_serializer(QuitarItemSerializer, "request")
+            operacion["requestBody"] = {
+                "required": True,
+                "content": {
+                    medio: {"schema": componente.ref} for medio in self.map_parsers()
+                },
+            }
+        return operacion
+
+
 @extend_schema_view(
-    retrieve=extend_schema(parameters=[ID_UUID]),
-    create=extend_schema(request=None),
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "cliente_id",
+                OpenApiTypes.UUID,
+                description="Filtro para administrador.",
+            )
+        ],
+        responses={200: CarritoSerializer(many=True), **REQUIERE_ROL},
+    ),
+    retrieve=extend_schema(
+        parameters=[ID_UUID], responses={200: CarritoSerializer, **VENTAS_OBJETO}
+    ),
+    create=extend_schema(
+        request=CrearCarritoSerializer,
+        responses={201: CarritoSerializer, **REQUIERE_ROL, **VENTAS_INVALIDA},
+    ),
 )
 class CarritoViewSet(viewsets.ViewSet):
+    schema = CarritoSchema()
     serializer_class = CarritoSerializer
     construir_servicio = staticmethod(construir_servicio_compras)
     construir_consulta = staticmethod(construir_consulta_carritos)
@@ -79,13 +119,13 @@ class CarritoViewSet(viewsets.ViewSet):
         methods=["POST"],
         parameters=[ID_UUID],
         request=AgregarItemSerializer,
-        responses={201: CarritoSerializer},
+        responses={201: CarritoSerializer, **VENTAS_OBJETO, **VENTAS_INVALIDA},
     )
     @extend_schema(
         methods=["DELETE"],
         parameters=[ID_UUID],
         request=QuitarItemSerializer,
-        responses={200: CarritoSerializer},
+        responses={200: CarritoSerializer, **VENTAS_OBJETO, **VENTAS_INVALIDA},
     )
     @action(detail=True, methods=["post", "delete"], url_path="items")
     def items(self, request, pk=None):

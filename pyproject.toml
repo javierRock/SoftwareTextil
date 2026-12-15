@@ -1,6 +1,6 @@
 [project]
 name = "software-textil"
-version = "0.1.0"
+version = "1.0.0"
 description = "Sistema de gestion textil con Django + DRF + PostgreSQL y arquitectura DDD."
 requires-python = ">=3.11"
 dependencies = [
@@ -31,8 +31,8 @@ markers = ["funcional: pruebas Selenium contra un despliegue con datos demo"]
 
 [tool.coverage.run]
 branch = true
-# Incluye los módulos Python de la aplicación y las herramientas de CI.
-source = ["apps", "config", "scripts"]
+# Conserva prefijos como apps/ y config/ en los nombres de Cobertura.
+source = ["."]
 relative_files = true
 omit = ["*/migrations/*", "*/tests/*"]
 
@@ -43,6 +43,8 @@ directory = "build/reports/coverage-html"
 output = "build/reports/coverage.xml"
 
 [tool.coverage.report]
+# Evalúa los mismos módulos de la aplicación y herramientas de CI.
+include = ["apps/*", "config/*", "scripts/*"]
 fail_under = 85
 show_missing = true
 

@@ -143,6 +143,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
+    "OAS_VERSION": "3.1.0",
+    "COMPONENT_SPLIT_REQUEST": True,
     "TITLE": "SoftwareTextil API",
     "DESCRIPTION": (
         "API de Zuren. Use `access` o el token de sesión compatible como Bearer."

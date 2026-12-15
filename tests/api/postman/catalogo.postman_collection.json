@@ -224,6 +224,37 @@
       ]
     },
     {
+      "name": "Variantes públicas",
+      "item": [
+        {
+          "name": "Lista variantes activas sin enviar el filtro activa",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/variantes/",
+            "auth": { "type": "noauth" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN catálogo demo publicado WHEN GET sin activa THEN aparecen variantes activas.",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye la variante demo y sólo muestra activas', () => {",
+                  "  const variantes = pm.response.json();",
+                  "  pm.expect(variantes.some(v => v.sku === 'ZR-01-M')).to.be.true;",
+                  "  pm.expect(variantes.every(v => v.activa === true)).to.be.true;",
+                  "});",
+                  "pm.test('Responde en < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Tipos de producto",
       "item": [
         {

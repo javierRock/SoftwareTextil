@@ -10,7 +10,13 @@ from rest_framework.response import Response
 
 from apps.compartido.domain.errors import DominioError
 from apps.compartido.presentation.permissions import EsAdministrador
-from apps.compartido.presentation.schema import ID_UUID
+from apps.compartido.presentation.schema import (
+    ID_UUID,
+    REQUIERE_ROL,
+    VENTAS_CONFLICTO,
+    VENTAS_INVALIDA,
+    VENTAS_OBJETO,
+)
 from apps.inventario.infrastructure.repositories import (
     DjangoRepositorioInventario,
     DjangoRepositorioMovimiento,
@@ -41,12 +47,33 @@ def _servicio() -> ServicioDespachos:
     )
 
 
+_CAMBIO_DESPACHO = {**VENTAS_OBJETO, **VENTAS_INVALIDA, **VENTAS_CONFLICTO}
+
+
 @extend_schema_view(
-    retrieve=extend_schema(parameters=[ID_UUID]),
-    create=extend_schema(request=ProgramarDespachoSerializer),
-    preparar=extend_schema(parameters=[ID_UUID], request=None),
-    confirmar=extend_schema(parameters=[ID_UUID], request=ConfirmarDespachoSerializer),
-    cancelar=extend_schema(parameters=[ID_UUID], request=None),
+    list=extend_schema(responses={200: DespachoSerializer(many=True), **REQUIERE_ROL}),
+    retrieve=extend_schema(
+        parameters=[ID_UUID], responses={200: DespachoSerializer, **VENTAS_OBJETO}
+    ),
+    create=extend_schema(
+        request=ProgramarDespachoSerializer,
+        responses={201: DespachoSerializer, **_CAMBIO_DESPACHO},
+    ),
+    preparar=extend_schema(
+        parameters=[ID_UUID],
+        request=None,
+        responses={200: DespachoSerializer, **_CAMBIO_DESPACHO},
+    ),
+    confirmar=extend_schema(
+        parameters=[ID_UUID],
+        request=ConfirmarDespachoSerializer,
+        responses={200: DespachoSerializer, **_CAMBIO_DESPACHO},
+    ),
+    cancelar=extend_schema(
+        parameters=[ID_UUID],
+        request=None,
+        responses={200: DespachoSerializer, **_CAMBIO_DESPACHO},
+    ),
 )
 class DespachoViewSet(viewsets.ViewSet):
     serializer_class = DespachoSerializer

@@ -241,6 +241,32 @@
       "name": "Pedidos",
       "item": [
         {
+          "name": "Rechaza un carrito inexistente al crear un pedido",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/ventas/pedidos/",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"carrito_id\": \"00000000-0000-4000-8000-000000000000\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un cliente y un UUID sin carrito WHEN genera pedido THEN no puede convertirlo.",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Código de negocio', () => pm.expect(pm.response.json().codigo).to.equal('carrito_no_encontrado'));",
+                  "pm.test('Responde en < 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Lista pedidos propios",
           "request": {
             "method": "GET",
