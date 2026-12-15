@@ -76,6 +76,10 @@ pipeline {
         }
         stage('SonarQube y Quality Gate') {
             when { expression { params.RUN_SONAR } }
+            environment {
+                SONAR_HOST_URL = "${params.SONAR_HOST_URL}"
+                SONAR_PROJECT_KEY = "${params.SONAR_PROJECT_KEY}"
+            }
             steps {
                 withCredentials([string(credentialsId: 'sonarqube-softwaretextil', variable: 'SONAR_TOKEN')]) {
                     sh '''

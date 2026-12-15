@@ -9,7 +9,7 @@
   técnica de 11 criterios (**21 pts**).
 - `refactor/code-quality` es la versión más avanzada del proyecto: 22 commits por
   delante de `dev` y 0 por detrás. Su PR #46 está **MERGEABLE**, con CI en verde, y
-  Jenkins ya la ejecutó con éxito (build #5, 415 pruebas).
+  Jenkins ya la ejecutó con éxito (build #5, 412 pruebas Python y 6 de Node).
 - La **Práctica 8** pide: tabla de *design/architectural smells* con estrategia de
   rediseño, pruebas BDD en Postman, OpenAPI/Swagger, JWT, y evidencia en GitHub
   Project + commits.

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from rest_framework.test import APIClient
 
-from apps.inventario.models import StockVarianteModel
+from apps.inventario.models import MovimientoInventarioModel, StockVarianteModel
 from apps.ventas.models import CarritoModel, PedidoModel
 
 pytestmark = pytest.mark.django_db
@@ -196,6 +196,60 @@ def test_generar_pedido_reserva_y_cancelar_libera(
     stock.refresh_from_db()
     assert cancelado.status_code == 200
     assert stock.cantidad_reservada == 0
+
+
+def test_composicion_del_pedido_al_despacho(
+    api, carrito_con_items, variante, crear_usuario
+) -> None:
+    administrador = api_autenticada(
+        usuario_api(crear_usuario(rol="Administrador"), "Administrador")
+    )
+    encargado = crear_usuario(rol="Encargado de inventario")
+    almacen = api_autenticada(usuario_api(encargado, "Encargado de inventario"))
+
+    pedido = api.post(
+        "/api/ventas/pedidos/", {"carrito_id": carrito_con_items}, format="json"
+    )
+    assert pedido.status_code == 201
+    stock = StockVarianteModel.objects.get(variante=variante)
+    assert (stock.cantidad_actual, stock.cantidad_reservada) == (10, 2)
+
+    url_despachos = "/api/ventas/despachos/"
+    destino = {
+        "pedido_id": pedido.data["id"],
+        "direccion_entrega": "Av. Textil 123",
+    }
+    assert almacen.post(url_despachos, destino, format="json").status_code == 400
+
+    pago = api.post(
+        "/api/ventas/pagos/",
+        {
+            "pedido_id": pedido.data["id"],
+            "monto": pedido.data["total_monto"],
+            "metodo": "tarjeta",
+            "referencia": "composicion-001",
+        },
+        format="json",
+    )
+    assert pago.status_code == 201
+    aprobacion = administrador.post(f"/api/ventas/pagos/{pago.data['id']}/aprobar/")
+    assert aprobacion.status_code == 200
+    assert PedidoModel.objects.get(pk=pedido.data["id"]).estado == "pagado"
+
+    despacho = almacen.post(url_despachos, destino, format="json")
+    assert despacho.status_code == 201
+    url_despacho = f"{url_despachos}{despacho.data['id']}/"
+    assert almacen.post(f"{url_despacho}preparar/").status_code == 200
+    confirmacion = almacen.post(
+        f"{url_despacho}confirmar/", {"serie": "T001", "numero": "1"}, format="json"
+    )
+    assert confirmacion.status_code == 200
+    assert confirmacion.data["estado"] == "confirmado"
+    stock.refresh_from_db()
+    assert (stock.cantidad_actual, stock.cantidad_reservada) == (8, 0)
+    movimiento = MovimientoInventarioModel.objects.get(stock=stock)
+    assert (movimiento.tipo, movimiento.cantidad) == ("salida", 2)
+    assert movimiento.registrado_por_id == encargado.id
 
 
 def test_doble_cancelacion_no_libera_dos_veces(
