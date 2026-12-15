@@ -33,7 +33,8 @@ markers = ["funcional: pruebas Selenium contra un despliegue con datos demo"]
 [tool.coverage.run]
 branch = true
 # Incluye los módulos Python de la aplicación y las herramientas de CI.
-source = ["apps", "config", "scripts"]
+# Mantiene rutas inequívocas desde la raíz en los informes Cobertura.
+source = ["."]
 relative_files = true
 omit = ["*/migrations/*", "*/tests/*"]
 
@@ -44,6 +45,7 @@ directory = "build/reports/coverage-html"
 output = "build/reports/coverage.xml"
 
 [tool.coverage.report]
+include = ["apps/*", "config/*", "scripts/*"]
 fail_under = 85
 show_missing = true
 

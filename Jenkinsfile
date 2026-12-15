@@ -139,7 +139,7 @@ pipeline {
                         docker compose -p "$project" ps --format json > build/reports/docker-services.json
                         docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' \
                             "$SOFTWARETEXTIL_IMAGE" > build/reports/docker-image.txt
-                        curl --retry 15 --retry-delay 2 --retry-connrefused --fail --silent --show-error \
+                        curl --retry 15 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
                             "$url/" -o /dev/null -w 'SPA %{http_code}\n' > build/reports/docker-smoke.txt
                         curl --fail --silent --show-error "$url/static/zuren/assets/app.js" \
                             -o /dev/null -w 'Estáticos %{http_code}\n' >> build/reports/docker-smoke.txt
