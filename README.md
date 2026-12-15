@@ -935,7 +935,40 @@ Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado
 <a id="instalacion"></a>
 ## 10. Instalación y ejecución
 
-### Requisitos
+### Demostración en vivo con Docker
+
+Desde la raíz del repositorio, con GNU Make, Docker Compose, curl y OpenSSL:
+
+```bash
+make
+```
+
+Abre la [SPA](http://127.0.0.1:8083/) o [Swagger UI](http://127.0.0.1:8083/api/docs/).
+Entra como `admin` con `Zuren2026!`. Para la exposición: abre el catálogo,
+registra un ingreso para `ZR-01-M` en **Movimientos** y verifica la alerta de
+`ZR-01-L` en **Stock bajo**.
+
+`make` ejecuta el mismo objetivo que `make demo`: construye la imagen y arranca
+PostgreSQL, ejecuta migraciones,
+comprueba la SPA y Swagger por HTTP y carga los [usuarios demo](#usuarios-de-demostración).
+Cada clon usa un proyecto Compose propio, con volúmenes y credenciales locales.
+No requiere instalar Python ni Node en el host.
+
+| Comando | Uso |
+| --- | --- |
+| `make DEMO_PORT=8084` | Usa otro puerto si `8083` está ocupado. `DEMO_PORT=0` elige uno libre y muestra la URL. |
+| `make run` | Arranca sin cargar ni restaurar los datos demo. |
+| `make status` / `make logs` | Consulta servicios y diagnóstico de Gunicorn y PostgreSQL. |
+| `make demo-url` | Recupera las URLs del entorno activo. |
+| `make stop` | Detiene los contenedores y conserva los volúmenes. |
+
+`make` y `make demo` restablecen el catálogo, el stock y los usuarios de ejemplo
+cada vez. `make help` lista todos los objetivos. Puedes usar
+`DEMO_PROJECT=softwaretextil-otra-demo` junto con un
+puerto distinto para una segunda instancia; usa el mismo `DEMO_PROJECT` en
+`make status`, `make logs` y `make stop` para gestionarla.
+
+### Requisitos para desarrollo sin contenedor web
 
 - Git.
 - Python 3.11 o superior y [`uv`](https://docs.astral.sh/uv/).
@@ -990,24 +1023,7 @@ Vite queda en `http://127.0.0.1:5173/` y redirige `/api` y `/media` a Django.
 
 > **Advertencia:** son credenciales públicas de demostración y solo deben usarse en desarrollo. `sembrar_demo --password '<otra-clave>'` permite reemplazarlas; el comando es idempotente.
 
-### Despliegue con Docker
-
-Solo para desarrollo o pruebas locales:
-
-```bash
-cp .env.example .env             # Si todavía no tienes un .env
-export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
-export DJANGO_LOCAL_HTTP=1
-docker compose up -d --build --wait web
-curl --retry 15 --retry-all-errors --fail http://127.0.0.1:8083/ -o /dev/null
-docker compose exec -T web python manage.py sembrar_demo
-```
-
-Abre la [SPA](http://127.0.0.1:8083/) o [Swagger UI](http://127.0.0.1:8083/api/docs/).
-Compose espera una base saludable; el contenedor aplica migraciones, recolecta
-los archivos estáticos y arranca Gunicorn. Para detenerlo: `docker compose down`.
-Si el puerto de PostgreSQL está ocupado, usa `DB_PORT=0`; el contenedor web se
-conecta a `db:5432` de todos modos.
+### Configuración de producción
 
 Para producción, configura una clave estable y aleatoria, credenciales propias
 de PostgreSQL, el dominio de `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` si aplica y
@@ -1016,6 +1032,16 @@ establezca `X-Forwarded-Proto` y sirva `/media/` desde el volumen `media`.
 La carga de datos demo es un paso separado de la inicialización.
 
 ### Validación de instalación
+
+```bash
+make db-up test      # Base de pruebas aislada, frontend, Ruff, Django y pytest.
+make db-up build     # Validaciones, ZIP verificable y SHA-256.
+make db-down
+```
+
+Si ya tienes un PostgreSQL de pruebas, define sus variables `DB_*` y ejecuta
+`make test`, `make reportes` o `make build` directamente. Para desarrollo
+nativo, los comandos individuales son:
 
 ```bash
 uv run python manage.py check
