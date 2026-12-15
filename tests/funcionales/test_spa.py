@@ -64,10 +64,11 @@ class MovimientosPage(Zuren):
 def navegador():
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
+    options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1440,900")
     options.add_argument("--disable-dev-shm-usage")
     if chromium := shutil.which("chromium"):
-        options.binary_location = chromium
+        options.binary_location = os.path.realpath(chromium)
     with webdriver.Chrome(options=options) as browser:
         yield browser
 

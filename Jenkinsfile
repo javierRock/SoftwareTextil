@@ -172,7 +172,9 @@ pipeline {
         stage('Performance (JMeter)') {
             steps {
                 sh '''
-                    docker run --rm --network "${COMPOSE_PROJECT_NAME}-app_default" --user "$(id -u):$(id -g)" \
+                    docker run --rm --platform linux/amd64 \
+                        --network "${COMPOSE_PROJECT_NAME}-app_default" --user "$(id -u):$(id -g)" \
+                        -e JVM_XMN=128 -e JVM_XMS=256 -e JVM_XMX=768 \
                         -v "$PWD:/w" justb4/jmeter:5.5 -n \
                         -Jbase_url=http://web:8000 -Jjmeter.reportgenerator.temp_dir=/tmp/jmeter \
                         -j /w/build/reports/jmeter.log -t /w/tests/performance/softwaretextil.jmx \
