@@ -24,6 +24,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [13. Referencias](#referencias)
 - [14. Módulos y servicios REST](#servicios-rest)
 - [15. Integración y entrega continua](#cicd)
+  - [Capturas de Jenkins](#capturas-de-jenkins)
 - [16. Matriz de evaluación](#evaluacion)
 - [17. Orden de demostración](#demostracion)
 
@@ -946,7 +947,7 @@ Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado
 ```bash
 git clone https://github.com/javierRock/SoftwareTextil.git
 cd SoftwareTextil
-git switch feature/parcial3-entrega
+git switch dev
 cp .env.example .env
 uv sync --locked
 docker compose up -d --wait db
@@ -1154,6 +1155,23 @@ El [job local `sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) usa
 text `sonarqube-softwaretextil`; la instancia alternativa de `compose.sonar.yml`
 publica el puerto 9007. Consulta el [registro público de ejecución](docs/entrega-parcial3/README.md)
 y la [guía de Jenkins](docs/refactoring/pipeline-jenkins.md).
+
+### Capturas de Jenkins
+
+El [build #12](http://localhost:8080/job/sotfwareTextil/12/) revalidó
+manualmente el [mismo commit `f7b9100`](https://github.com/javierRock/SoftwareTextil/commit/f7b910024acf4889efcf3b6a04104b42bfc09b26)
+que el [build #11 disparado por sondeo](docs/entrega-parcial3/README.md#jenkins).
+Terminó en **SUCCESS**, con todas las etapas en verde y los reportes archivados.
+
+[![Jenkins #12: todas las etapas en verde, incluidas SonarQube, Newman, Selenium, JMeter, ZAP y el archivo de reportes](docs/entrega-parcial3/capturas/jenkins-12-etapas.png)](docs/entrega-parcial3/capturas/jenkins-12-etapas.png)
+
+El [reporte JUnit](http://localhost:8080/job/sotfwareTextil/12/testReport/)
+registró **612 resultados aprobados, 0 fallidos y 0 omitidos**: 449 de pytest,
+6 de Node, 4 de Selenium y 153 aserciones de Newman.
+
+[![Reporte JUnit de Jenkins #12 con los 612 resultados aprobados](docs/entrega-parcial3/capturas/jenkins-12-junit.png)](docs/entrega-parcial3/capturas/jenkins-12-junit.png)
+
+### Etapas y reportes
 
 | Etapa | Implementación y reportes archivados |
 | --- | --- |
