@@ -1,5 +1,7 @@
 # Plan de trabajo — Parcial 3 (Proyecto Final) + Práctica 8 · SoftwareTextil
 
+El diagnóstico y las tareas de este documento corresponden a la planificación inicial. La [validación de la entrega](refactoring/evidencias/entrega-final/README.md) contiene el resultado observado para la revisión candidata.
+
 > **Base del plan:** rama `refactor/code-quality` (PR #46, último commit `1a27eb1`).
 > Todo el trabajo nuevo parte de esa rama ya integrada en `dev`.
 

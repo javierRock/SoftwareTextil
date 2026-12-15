@@ -1,0 +1,158 @@
+{
+  "build": 5,
+  "revision": "608ca47ea899e1effa6c33ba64cec28fed89a1c1",
+  "result": "SUCCESS",
+  "timestamp": 1797302467986,
+  "duration_ms": 126495,
+  "causes": [
+    {
+      "_class": "hudson.triggers.SCMTrigger$SCMTriggerCause",
+      "shortDescription": "Ejecutado porque se detectaron cambios en el repositorio"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Checkout",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Tool Check",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "PostgreSQL de pruebas",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Construcción",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Pruebas automatizadas",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "SonarQube y Quality Gate",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Distribución verificable",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Docker Build",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Docker Deploy",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "API Tests (Postman)",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Functional Tests (Selenium)",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Performance (JMeter)",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Security (OWASP ZAP)",
+      "status": "SUCCESS"
+    },
+    {
+      "name": "Declarative: Post Actions",
+      "status": "SUCCESS"
+    }
+  ],
+  "python": {
+    "tests": 447,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "node": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "selenium": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "newman": {
+    "usuarios": {
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "catalogo": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "inventario": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pedidos": {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pagos": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "despachos": {
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "coverage": {
+    "line-rate": 0.8786,
+    "branch-rate": 0.7121
+  },
+  "jmeter": {
+    "samples": 60,
+    "http_200": 60,
+    "p95_ms": 185,
+    "max_ms": 199
+  },
+  "zap": {
+    "info": 2,
+    "low": 1,
+    "medium": 0,
+    "high": 0
+  },
+  "sonar": {
+    "status": "OK",
+    "analysis_id": "AaJ3k8kwh2Uz8UqzR-NF"
+  },
+  "docker": {
+    "image_id": "sha256:ca0a890a5fd973c0fcd237b91f55ebe64170fc9c81cb7daa7b2247546b74e2bc",
+    "http_checks": [
+      "SPA 200",
+      "Estáticos 200"
+    ]
+  },
+  "package": {
+    "filename": "software-textil-0.1.0.zip",
+    "sha256": "5d256ef7b980aa7c4ab69c97f1b0ef413087a43e37aebecc6de71c4a82cf6ad2"
+  }
+}

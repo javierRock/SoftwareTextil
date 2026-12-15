@@ -2,6 +2,8 @@
 
 El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) está preparado para un job Pipeline desde SCM que construya la rama `dev`. La [matriz](matriz.md) contiene los hallazgos por módulo, responsable, prioridad y estrategia. La [trazabilidad](trazabilidad.md) enlaza los issues, el Kanban y los commits.
 
+La [validación de la entrega](evidencias/entrega-final/README.md) registra la ejecución completa lanzada por sondeo SCM sobre la rama candidata. Los builds de noviembre se conservan más abajo como evidencia histórica.
+
 ## Configuración del job
 
 - Usar **Pipeline script from SCM**, el repositorio `javierRock/SoftwareTextil`, la rama `*/dev` y la ruta `Jenkinsfile`. Para validar antes de integrar, usar otro job que lea la rama candidata y una clave Sonar diferente.

@@ -954,7 +954,7 @@ gitGraph
 
 | Rama | Propósito | Regla |
 | --- | --- | --- |
-| `main` | Entrega estable | Recibe PR desde `dev` |
+| `main` | Destino de una entrega estable | Recibe el PR de promoción desde `dev` tras su revisión |
 | `dev` | Integración del equipo | Recibe PR revisados desde `feature/*` |
 | `feature/<modulo>-<integrante>` | Trabajo aislado por funcionalidad | Commits pequeños; sincronización previa con `dev` |
 
@@ -1057,7 +1057,7 @@ La carga de datos demo es un paso separado de la inicialización.
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run pytest
-uv run ruff check .
+make lint
 cd frontend/inventario
 npm test
 npm run lint
@@ -1220,6 +1220,8 @@ BASE_URL=http://127.0.0.1:8083 uv run --locked pytest -m funcional
 ### Trazabilidad del cambio
 
 La [matriz de rediseño](docs/rediseno/smells.md) registra responsables y estrategias. El [tablero](https://github.com/users/javierRock/projects/2/views/1) permite seguir tareas e issues. Los PR enlazan los issues y los efectos comprobados del cambio. [Ejemplo de cierre enlazado a un commit](https://github.com/javierRock/SoftwareTextil/issues/220) · [Flujo Git](docs/flujo_git.md) · [Plan del parcial](docs/plan-parcial3.md) · [Guía de Jenkins](docs/refactoring/pipeline-jenkins.md)
+
+Para la revisión del parcial, usa la [evidencia de la ejecución local de entrega](docs/refactoring/evidencias/entrega-final/README.md). Incluye el commit probado, la causa SCM, el estado de las etapas y los resultados medidos. [Ejecuciones de GitHub Actions](https://github.com/javierRock/SoftwareTextil/actions/workflows/ci.yml)
 
 <a id="exposicion"></a>
 ## 16. Exposición y orden de demostración
