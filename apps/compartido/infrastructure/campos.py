@@ -27,7 +27,9 @@ def valores(enumeracion: type[StrEnum]) -> list[str]:
 
 def opciones(enumeracion: type[StrEnum]) -> list[tuple[str, str]]:
     """Devuelve las `choices` del ORM a partir del enum."""
-    return [(miembro.value, miembro.value) for miembro in enumeracion.__members__.values()]
+    return [
+        (miembro.value, miembro.value) for miembro in enumeracion.__members__.values()
+    ]
 
 
 def campo_estado(
