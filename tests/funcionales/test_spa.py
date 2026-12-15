@@ -53,7 +53,7 @@ class MovimientosPage(Zuren):
         self.visible(By.NAME, "cantidad").send_keys("1")
         self.visible(By.NAME, "motivo").send_keys(motivo)
         self.text("button", "Guardar operación").click()
-        self.text("p", "Inventario actualizado correctamente.")
+        self.text("output", "Inventario actualizado correctamente.")
         self.visible(By.CSS_SELECTOR, 'button[aria-label="Cerrar"]').click()
 
         self.elegir_variante("section.filter-bar select", sku)

@@ -16,7 +16,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [5. Arquitectura](#arquitectura)
 - [6. Prácticas de desarrollo](#practicas)
 - [7. DDD - Elementos implementados](#ddd-implementacion)
-- [8. Gestión del proyecto con Jira](#gestion)
+- [8. Gestión de cambios con GitHub Project](#gestion)
 - [9. Repositorio y flujo Git](#repositorio)
 - [10. Instalación y ejecución](#instalacion)
 - [11. Pruebas y calidad](#calidad)
@@ -24,38 +24,26 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [13. Referencias](#referencias)
 - [14. Módulos y servicios REST](#servicios-rest)
 - [15. Integración y entrega continua](#cicd)
+- [16. Matriz de evaluación](#evaluacion)
+- [17. Orden de demostración](#demostracion)
 
-<!-- ### Matriz de evidencia para la evaluación
-
-| Criterio | Evidencia directa en este README | Cobertura documentada |
-| --- | --- | --- |
-| Estilos de programación | [Estilos de programación](#estilos-de-programación) | 6 estilos con fragmentos reales |
-| Clean Code | [Clean Code](#clean-code) | 8 prácticas con código y rutas |
-| Principios SOLID | [Principios SOLID](#principios-solid) | SRP, OCP, LSP, ISP y DIP |
-| Domain-Driven Design | [DDD - Elementos implementados](#ddd-implementacion) | Entidades, VO, servicios, agregados, módulos, fábricas y repositorios |
-| Arquitectura | [Arquitectura](#arquitectura) | Presentación, aplicación, dominio e infraestructura/repositorios |
-| Repositorio | [Repositorio y flujo Git](#repositorio) | `main`, `dev`, `feature/*` y Pull Requests |
-| Gestión del proyecto | [Gestión con Jira](#gestion) | Epics, historias, subtareas, responsables, estados y capturas |
-| Calidad | [Pruebas y calidad](#calidad) | Pruebas, integridad PostgreSQL, Ruff, ESLint y build reproducible |
-
-<a id="equipo"></a> --->
-
+<a id="equipo"></a>
 ## 1. Equipo de trabajo
 
 **Nombre del equipo:** SoftwareTextil
 
 **Curso:** Ingeniería de Software II (2026-B)
 
-| Integrante | Módulo asignado | Rama de trabajo |
-| --- | --- | --- |
-| Gutierrez Castilla, Carlos Enrique | Autenticación y Roles | `feature/autenticacion-carlos` |
-| Huayhua Perez, Lizzy Arlette | Catálogo | `feature/catalogo-lizzy` |
-| Condori Pallardel, Alejandro | Inventario | `feature/inventario-alejandro` |
-| Quispe Suarez, Angelo Josué | Pedidos | `feature/pedidos-angelo` |
-| Peñalva Humire, Javier Alonzo | Pagos | `feature/pagos-javier` |
-| Gama Llicahua, Fernando Antonio   | Despachos | `feature/despachos-fernando` |
+| Integrante | Módulo asignado | Commits de código / ejemplo | Issues asignados del parcial |
+| --- | --- | --- | --- |
+| Gutierrez Castilla, Carlos Enrique (`carlosGCMP`) | Autenticación y roles | 8 · [`446c57f`](https://github.com/javierRock/SoftwareTextil/commit/446c57f) | 3 · [#97](https://github.com/javierRock/SoftwareTextil/issues/97), [#98](https://github.com/javierRock/SoftwareTextil/issues/98), [#99](https://github.com/javierRock/SoftwareTextil/issues/99) |
+| Huayhua Perez, Lizzy Arlette (`Lizzy354`) | Catálogo | 20 · [`8232d49`](https://github.com/javierRock/SoftwareTextil/commit/8232d49) | 6 · [#91–#96](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3ALizzy354+%22Trabajo+Final%22) |
+| Condori Pallardel, Alejandro (`novato-intlgnt`) | Inventario | 27 · [`788032f`](https://github.com/javierRock/SoftwareTextil/commit/788032f) | 5 · [#100–#104](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3Anovato-intlgnt+%22Trabajo+Final%22) |
+| Quispe Suarez, Angelo Josué (`Angel-Cs2004`) | Carrito y pedidos | 46 · [`8765d86`](https://github.com/javierRock/SoftwareTextil/commit/8765d86) | 7 · [#81–#87](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3AAngel-Cs2004+%22Trabajo+Final%22) |
+| Peñalva Humire, Javier Alonzo (`javierRock`) | Pagos | 8 · [`a05b796`](https://github.com/javierRock/SoftwareTextil/commit/a05b796) | 3 · [#88–#90](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3AjavierRock+%22Trabajo+Final%22) |
+| Gama Llicahua, Fernando Antonio (`soul0178`) | Despachos | 59 · [`1bbf04c`](https://github.com/javierRock/SoftwareTextil/commit/1bbf04c) | 6 · [#75–#80](https://github.com/javierRock/SoftwareTextil/issues?q=assignee%3Asoul0178+%22Trabajo+Final%22) |
 
-La asignación se materializa en apps Django por contexto y se documenta en [`docs/guias/`](docs/guias/). Las ramas se integran mediante Pull Request (PR) hacia `dev`; `main` representa la versión estable.
+Los commits se cuentan en la [base de `dev`](https://github.com/javierRock/SoftwareTextil/commit/342bb74cdd439980590f9c0a5a48e72cbe769b86) con `git log --no-merges --format='%an' 342bb74 -- apps frontend/inventario/src config manage.py`. Se agrupan `carlosGCMP` y el nombre completo de Carlos; los commits de Lizzy se registraron como `Lizzy342`. El conteo de issues toma las asignaciones #75–#104, incluidas las cerradas. Véanse también las [guías por integrante](docs/guias/).
 
 <a id="proposito"></a> 
 ## 2. Propósito del proyecto
@@ -849,7 +837,12 @@ class DjangoRepositorioPago(RepositorioPago):
 ```
 
 <a id="gestion"></a>
-## 8. Gestión del proyecto con Jira
+## 8. Gestión de cambios con GitHub Project
+
+El tablero de evaluación es [SoftwareTextil — Mejora de calidad](https://github.com/users/javierRock/projects/2/views/1). Sus estados son `TO-DO → CURRENT ITERATION → IN PROGRESS → FIX VALIDATION → DONE`: `CURRENT ITERATION` reúne `CURRENT` e `ITERATION` de la rúbrica. El resto tiene equivalencia directa. Los issues mantienen responsable, tipo (`requisito`, `mejora`, `corrección`) y checklist de aceptación. El [registro de evaluación](docs/entrega-parcial3/README.md#gestión-de-cambios) enlaza cambios, validación y preparación de la versión.
+
+<details>
+<summary>Planificación histórica en Jira</summary>
 
 **Tablero:** [SDGT - Sistema de Gestión Textil y Ventas Online](https://chunsa-team.atlassian.net/jira/software/c/projects/SDGT/boards/2)
 
@@ -892,6 +885,8 @@ Jira organiza el trabajo con **epics** para capacidades mayores, **historias** p
 
 La captura demuestra agrupación por epic, sprint activo, responsables y finalización. El código y las pruebas constituyen la evidencia técnica; Jira constituye la evidencia de planificación y seguimiento.
 
+</details>
+
 <a id="repositorio"></a>
 ## 9. Repositorio y flujo Git
 
@@ -917,17 +912,21 @@ gitGraph
 
 | Rama | Propósito | Regla |
 | --- | --- | --- |
-| `main` | Entrega estable | Recibe PR desde `dev` |
-| `dev` | Integración del equipo | Recibe PR revisados desde `feature/*` |
+| `main` (`master` en la rúbrica) | Entrega estable | Recibe PR desde `dev` |
+| `dev` (`desarrollo` en la rúbrica) | Integración y rama predeterminada | Recibe PR revisados desde `feature/*` |
 | `feature/<modulo>-<integrante>` | Trabajo aislado por funcionalidad | Commits pequeños; sincronización previa con `dev` |
 
-Flujo recomendado:
+Flujo real: [PR #233](https://github.com/javierRock/SoftwareTextil/pull/233) integró una rama de calidad a `dev`, el [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) integró la refactorización, y el [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) lleva la entrega a `dev`. La promoción `dev → main` se revisa después de integrar #234. Los arreglos hechos en la estable regresan mediante `main → dev`, y cada rama de trabajo incorpora `dev` antes de entregar.
 
 ```bash
-git switch feature/<modulo>-<integrante>
 git fetch origin
-git rebase origin/dev
-git push origin feature/<modulo>-<integrante>
+git switch -c feature/sincronizar-estable origin/dev
+git merge origin/main
+# Si main aporta cambios, publicar la rama y abrir un PR hacia dev.
+# Una vez integrado, incorporar el dev actualizado en la rama de trabajo:
+git fetch origin
+git switch feature/parcial3-entrega
+git merge origin/dev
 ```
 
 Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado por otro integrante y no mezclar cambios ajenos. La convención de commit es `<tipo>: <descripción en infinitivo>`, con tipos `feat`, `fix`, `refactor`, `test` y `docs`. Detalle: [`docs/flujo_git.md`](docs/flujo_git.md).
@@ -947,12 +946,12 @@ Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado
 ```bash
 git clone https://github.com/javierRock/SoftwareTextil.git
 cd SoftwareTextil
-git switch dev
+git switch feature/parcial3-entrega
 cp .env.example .env
-uv sync
-docker compose up -d db
-uv run python manage.py migrate
-uv run python manage.py sembrar_demo
+uv sync --locked
+docker compose up -d --wait db
+uv run --locked python manage.py migrate
+uv run --locked python manage.py sembrar_demo
 ```
 
 `.env.example` apunta por defecto a `software_textil`, usuario `postgres`, contraseña `postgres`, host `localhost` y puerto `5432`. Estas credenciales son exclusivamente locales; deben sustituirse junto con `DJANGO_SECRET_KEY` en cualquier entorno no local.
@@ -966,7 +965,7 @@ cd frontend/inventario
 npm ci
 npm run build
 cd ../..
-uv run python manage.py runserver
+uv run --locked python manage.py runserver
 ```
 
 Aplicación integrada: `http://127.0.0.1:8000/`.
@@ -997,8 +996,9 @@ Solo para desarrollo o pruebas locales:
 ```bash
 cp .env.example .env             # Si todavía no tienes un .env
 export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+export DJANGO_LOCAL_HTTP=1
 docker compose up -d --build --wait web
-curl --retry 15 --retry-connrefused --fail http://127.0.0.1:8083/ -o /dev/null
+curl --retry 15 --retry-all-errors --fail http://127.0.0.1:8083/ -o /dev/null
 docker compose exec -T web python manage.py sembrar_demo
 ```
 
@@ -1119,21 +1119,21 @@ La suite usa `DJANGO_SETTINGS_MODULE = "config.settings.dev"` y el backend confi
 
 ---
 
-La trazabilidad completa sigue la cadena **Jira → rama/PR → caso de uso → dominio/servicio → prueba → evidencia documental**.
+La trazabilidad de la entrega sigue **GitHub Project → Issue → commit/PR → build → Release**.
 
 <a id="servicios-rest"></a>
 ## 14. Módulos y servicios REST
 
-[Swagger UI](http://127.0.0.1:8083/api/docs/) · [ReDoc](http://127.0.0.1:8083/api/redoc/) · [OpenAPI versionado](docs/api/openapi.yaml).
+[Swagger UI local](http://127.0.0.1:8083/api/docs/) · [ReDoc local](http://127.0.0.1:8083/api/redoc/) · [OpenAPI 3.1 versionado](docs/api/openapi.yaml) · [Escenarios BDD y cómo ejecutarlos](docs/api/especificaciones-bdd.md).
 
 | Módulo y propósito | Método y URL | Parámetros principales | Agregado |
 | --- | --- | --- | --- |
 | Usuarios: autenticación y perfiles | `POST /api/auth/login/`, `POST /api/auth/refresh/`, `GET /api/auth/perfil/` | `username`, `password`; `refresh` para renovar | Usuario, Sesión, Rol |
 | Usuarios: administración | `GET, POST /api/usuarios/`, `GET, POST /api/roles/` | `rol_id`, `email`, `username` al crear usuario | Usuario, Rol |
 | Catálogo: consulta y gestión de prendas | `GET, POST /api/prendas/`, `GET /api/variantes/`, `GET /api/categorias/`, `GET /api/tipos-producto/` | `texto`, `categoria_id`, `tipo_producto_id`, `estado`; `prenda_id` y `activa` para variantes | Prenda, Variante, Categoría |
-| Inventario: existencias y movimientos | `GET /api/stock/`, `GET /api/stock/bajo-minimo/`, `POST /api/stock/ingresos/`, `GET /api/movimientos/` | `variante_id`, `cantidad`, `motivo`; `stock_id` para historial | Stock de variante, Movimiento |
-| Ventas: carrito y pedidos | `GET, POST /api/ventas/carritos/`, `POST, DELETE /api/ventas/carritos/{id}/items/`, `GET, POST /api/ventas/pedidos/` | `variante_id`, `cantidad`; `carrito_id` al generar pedido | Carrito, Pedido |
-| Pagos: registrar y aprobar pagos | `GET, POST /api/ventas/pagos/`, `POST /api/ventas/pagos/{id}/aprobar/` | `pedido_id`, `monto`, `metodo`, `referencia`; listado con `pagina` y `tamano` | Pago |
+| Inventario: existencias, movimientos y reportes | `GET, POST /api/stock/`, `GET /api/stock/bajo-minimo/`, `POST /api/stock/{ingresos,salidas,ajustes}/`, `GET /api/movimientos/`, `GET /api/stock/reporte/` | `variante_id`, `cantidad` o `nueva_cantidad`, `motivo`; `stock_id` para historial; `formato` y `categoria_id` en reportes | `StockVariante`, `MovimientoInventario`, `AlertaStock` |
+| Ventas: carrito y pedidos | `GET, POST /api/ventas/carritos/`, `POST, DELETE /api/ventas/carritos/{id}/items/`, `GET, POST /api/ventas/pedidos/`, `POST /api/ventas/pedidos/{id}/cancelar/` | `variante_id`, `cantidad`; `carrito_id` al generar pedido; `cliente_id` en listados del personal autorizado | `CarritoCompras`, `Pedido` |
+| Pagos: registrar y resolver pagos | `GET, POST /api/ventas/pagos/`, `POST /api/ventas/pagos/{id}/{aprobar,rechazar}/` | `pedido_id`, `monto`, `metodo`, `referencia`; listado con `pagina`, `tamano` y `pedido_id` opcional | `Pago` |
 | Despachos: programar y confirmar entregas | `GET, POST /api/ventas/despachos/`, `POST /api/ventas/despachos/{id}/preparar/`, `POST /api/ventas/despachos/{id}/confirmar/` | `pedido_id`, `direccion_entrega`; `serie`, `numero`, `transportista` | Despacho, Guía de remisión |
 
 El login devuelve `access` (15 minutos), `refresh` (8 horas) y `token` para
@@ -1146,26 +1146,33 @@ después de instalar las dependencias; `make check` verifica que coincida.
 <a id="cicd"></a>
 ## 15. Integración y entrega continua
 
-Configura un job Jenkins **Pipeline script from SCM** con ruta `Jenkinsfile`.
-Para validar antes de integrar usa `*/trabajoFinal`; para el job de integración
-usa `*/dev`. Instala los plugins Pipeline declarativo, GitHub, Git, JUnit y
-Credentials Binding. El agente Linux necesita Docker Compose, Git, Make, uv,
-Node 22, Chromium/Chrome con ChromeDriver y SonarScanner. Configura el Secret
-text `sonarqube-softwaretextil` con permisos de análisis. El Sonar local de
-`compose.sonar.yml` escucha en `127.0.0.1:9007`.
+El [job local `sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) usa
+**Pipeline script from SCM**, ruta [`Jenkinsfile`](Jenkinsfile) y rama
+`*/feature/parcial3-entrega`. Los parámetros de evaluación son
+`RUN_SONAR=true`, `SONAR_HOST_URL=http://127.0.0.1:9000` y
+`SONAR_PROJECT_KEY=softwaretextil-jenkins-validation`. El agente usa el Secret
+text `sonarqube-softwaretextil`; la instancia alternativa de `compose.sonar.yml`
+publica el puerto 9007. Consulta el [registro público de ejecución](docs/entrega-parcial3/README.md)
+y la [guía de Jenkins](docs/refactoring/pipeline-jenkins.md).
 
-| Etapa | Evidencia |
+| Etapa | Implementación y reportes archivados |
 | --- | --- |
-| Checkout → Tool Check → PostgreSQL → Construcción | Dependencias bloqueadas, SPA y base de pruebas aislada |
-| Pruebas automatizadas → SonarQube y Quality Gate | JUnit, cobertura global Python ≥ 85 %, LCOV y resultado del Gate |
-| Distribución → Docker Build → Docker Deploy | ZIP con SHA-256, imagen etiquetada y SPA disponible en `:8083` |
-| API Tests → Functional Tests | JUnit de las seis colecciones Newman y de los cuatro casos Selenium |
-| Performance → Security | JTL y HTML de JMeter; HTML y JSON del baseline pasivo de ZAP |
+| Checkout → Tool Check | `checkout scm`, `git-sha.txt`, versiones y herramientas del agente |
+| PostgreSQL → Construcción | `compose.quality.yml`, `uv sync --locked`, `npm ci`, `vite build` |
+| Pruebas automatizadas | Ruff, Django/migraciones/OpenAPI, ESLint, `junit.xml`, `node-junit.xml`, `coverage.xml`, `coverage-html/` y `frontend-lcov.info`; mínimo Python del 85 % |
+| SonarQube y Quality Gate | Analiza el SHA registrado; importa Cobertura y LCOV y espera el Gate. Archiva `sonar-task.txt` y `sonar-scanner.log` |
+| Distribución verificable | `make collect-static release-zip release-verify`; manifiesto con SHA, ZIP y checksum archivados en `dist/` |
+| Docker Build → Docker Deploy | Imagen `softwaretextil:<número>`, Compose con puerto de loopback asignado por Docker, datos demo y HTTP 200 documentados en `docker-deploy.txt` |
+| API Tests | Newman 6.2.2; seis `newman-*-junit.xml` con estado HTTP, tiempo menor a 2 s y aserciones de negocio |
+| Functional Tests | `pytest -m funcional` con Chromium y ChromeDriver; `selenium-junit.xml` de los cuatro flujos |
+| Performance | JMeter 5.5; `jmeter.jtl` y `jmeter-html/index.html`; 60 muestras HTTP 200 y cada una por debajo de 2 s |
+| Security | Baseline **pasivo** de OWASP ZAP; `zap/zap.html` y `zap/zap.json`. Los avisos se informan y los errores de ejecución fallan la etapa |
+| Post y limpieza | Publica JUnit; archiva `build/reports/**`; elimina contenedores y volúmenes de la ejecución. La imagen queda etiquetada localmente |
 
-El primer build instala los triggers del `Jenkinsfile`. Con Jenkins accesible
-desde GitHub, registra un webhook Push hacia `<URL de Jenkins>/github-webhook/`.
-En local, `pollSCM('H/5 * * * *')` verifica cambios sin exponer Jenkins.
-El job archiva `build/reports/` y elimina sus contenedores y volúmenes de prueba.
+El primer build registra los disparadores. **Manual**: «Build with Parameters»;
+**sondeo SCM**: `pollSCM('H/5 * * * *')` detecta un push; **evento**: `githubPush()`
+requiere un webhook Push desde GitHub a `/github-webhook/`. El Jenkins de la
+entrega escucha en localhost; el webhook queda pendiente.
 
 Con Compose y los datos demo levantados, puedes repetir la parte funcional:
 
@@ -1177,6 +1184,35 @@ done
 BASE_URL=http://127.0.0.1:8083 uv run --locked pytest -m funcional
 ```
 
-Más detalles: [configuración de Jenkins](docs/refactoring/pipeline-jenkins.md),
-[plan del parcial](docs/plan-parcial3.md), [matriz de rediseño](docs/rediseno/smells.md)
-y [GitHub Project](https://github.com/users/javierRock/projects/2/views/1).
+Ejemplo de unitarias con `unittest.mock`: en [`test_salida_sin_stock_suficiente_no_persiste`](tests/inventario/test_servicio_inventario_mocks.py),
+pedir 11 unidades con 10 disponibles debe lanzar `StockInsuficienteError`. Los
+mocks verifican que no se guarde stock ni movimiento; otro caso comprueba que
+una salida válida guarda ambos dentro de `transaction.atomic`.
+
+<a id="evaluacion"></a>
+## 16. Matriz de evaluación
+
+Los estados de ejecución y las métricas del SHA validado constan en el
+[registro público](docs/entrega-parcial3/README.md), junto con los reportes.
+
+| Criterio | Implementación | Evidencia | Pendiente |
+| --- | --- | --- | --- |
+| 1. Repositorio | Ramas, flujo bidireccional, documentación de dominio/arquitectura | [PR #233](https://github.com/javierRock/SoftwareTextil/pull/233), [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) y [flujo Git](#repositorio) | Promoción a `main` tras aprobación |
+| 2. Pipeline | Pipeline SCM, lectura de SHA y `pollSCM` | [Causas de ejecución](docs/entrega-parcial3/README.md#jenkins) | Webhook accesible y autorizado |
+| 3. Construcción | Lockfiles, Vite, distribución con manifiesto y SHA-256 | [Distribución](docs/entrega-parcial3/README.md#artefactos) | Adjuntar ZIP y checksum en la publicación |
+| 4. Análisis estático | Scanner desde Jenkins y Gate obligatorio | [Quality Gate](docs/entrega-parcial3/README.md#sonarqube) | Triage de deuda histórica |
+| 5. Unitarias | pytest, mocks, JUnit y Cobertura | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
+| 6. Funcionales | Selenium: login, catálogo, ingreso y stock bajo | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
+| 7. API | OpenAPI generado, Swagger y BDD Newman por módulo | [Contrato](docs/api/openapi.yaml) · [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
+| 8. Rendimiento | JMeter y verificación de 60 muestras `< 2000 ms` | [Rendimiento](docs/entrega-parcial3/README.md#rendimiento) | — |
+| 9. Seguridad | ZAP baseline pasivo sobre Compose local | [Seguridad](docs/entrega-parcial3/README.md#seguridad) | Triage de avisos detallados en el registro |
+| 10. Gestión de cambios | Project, issues con responsables y listas de control; seguimiento Sonar → Project | [Trazabilidad](docs/entrega-parcial3/README.md#gestión-de-cambios) | Confirmar recepción de notificación por el equipo |
+| 11. Entrega | Imagen por build, despliegue Compose, verificación HTTP y notas | [Artefactos](docs/entrega-parcial3/README.md#artefactos) · [Notas v1.0.0](docs/entrega-parcial3/v1.0.0.md) | Fusión y publicación tras aprobación |
+
+<a id="demostracion"></a>
+## 17. Orden de demostración
+
+1. **Proyecto y arquitectura:** propósito, actores, agregados y recorrido React → DRF → servicio → repositorio → PostgreSQL.
+2. **GitHub Project:** mostrar #81, #82 y #87; seguir el vínculo al commit, PR #234 y la preparación de v1.0.0.
+3. **Aplicación web:** abrir la SPA de demostración, iniciar sesión, abrir catálogo, registrar un ingreso y consultar stock bajo. Abrir Swagger.
+4. **Jenkins y resultados:** mostrar causa, rama y SHA; recorrer el Gate, JUnit, ZIP/checksum, Docker, JMeter y ZAP. En un equipo externo abrir el registro público del repositorio.
