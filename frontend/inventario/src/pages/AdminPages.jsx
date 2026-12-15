@@ -56,6 +56,11 @@ export function CatalogAdminPage() {
 }
 
 function CatalogHead({ tab }) { return <thead><tr>{tab === 'prendas' && <><th>Prenda</th><th>Categoría</th><th>Precio</th><th>Estado</th><th>Acción</th></>}{tab === 'variantes' && <><th>SKU</th><th>Prenda</th><th>Talla</th><th>Color</th><th>Estado</th><th>Acción</th></>}{tab === 'categorias' && <><th>Nombre</th><th>Descripción</th></>}{tab === 'tipos' && <><th>Nombre</th><th>Atributos</th><th>Estado</th><th>Acción</th></>}</tr></thead>; }
+
+CatalogHead.propTypes = {
+  tab: PropTypes.oneOf(Object.keys(resources)).isRequired,
+};
+
 function CatalogRow({ tab, item, categories, garments, onToggle, onRemove }) {
   if (tab === 'prendas') return <tr><td data-label="Prenda"><strong>{item.nombre}</strong><small>{item.descripcion}</small></td><td data-label="Categoría">{item.categoria_nombre || categories.find((value) => value.id === item.categoria_id)?.nombre || 'Sin categoría'}</td><td data-label="Precio">{formatMoney(item.precio_monto, item.precio_moneda)}</td><td data-label="Estado"><Status>{item.estado}</Status></td><td data-label="Acción"><button className="text-button" onClick={() => onToggle(item)}>{item.estado === 'activa' ? 'Desactivar' : 'Activar'}</button></td></tr>;
   if (tab === 'variantes') return <tr><td data-label="SKU"><strong>{item.sku}</strong></td><td data-label="Prenda">{item.prenda_nombre || garments.find((value) => value.id === (item.prenda_id || item.prenda))?.nombre}</td><td data-label="Talla">{item.talla}</td><td data-label="Color">{item.color}</td><td data-label="Estado"><Status>{item.activa ? 'activa' : 'inactiva'}</Status></td><td data-label="Acción"><div className="table-actions"><button className="text-button" onClick={() => onToggle(item)}>{item.activa ? 'Desactivar' : 'Activar'}</button><button className="text-button danger" onClick={() => onRemove(item)}>Eliminar</button></div></td></tr>;
