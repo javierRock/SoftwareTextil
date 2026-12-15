@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
-.DEFAULT_GOAL := help
+.DEFAULT_GOAL := demo
 .NOTPARALLEL:
 
 DOCKER ?= docker
@@ -22,7 +22,9 @@ export DB_PASSWORD ?= postgres
 export DB_HOST ?= 127.0.0.1
 export DB_PORT ?= 55432
 
-DEMO_PROJECT ?= softwaretextil-demo
+# Dos clones conservan bases y credenciales independientes, aunque se llamen igual.
+DEMO_ID := $(shell printf '%s\n' "$(CURDIR)" | cksum | cut -d ' ' -f 1)
+DEMO_PROJECT ?= softwaretextil-demo-$(DEMO_ID)
 DEMO_PORT ?= 8083
 DEMO_ENV = .env.demo-$(DEMO_PROJECT)
 # El despliegue no usa la base de pruebas, el .env del desarrollador ni la imagen latest.
@@ -43,7 +45,7 @@ SHOW_DEMO_URLS = endpoint=$$($(DEMO_ENDPOINT)); \
 	package release-zip verify-release release-verify build clean
 
 help: ## Muestra los objetivos disponibles.
-	@awk 'BEGIN {FS = ":.*## "; printf "Uso: make <objetivo>\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "; printf "Uso: make [objetivo]\nSin objetivo arranca la demostración.\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 prerequisites: python-ready node-ready ## Comprueba las herramientas de construcción y pruebas.
 	@command -v git >/dev/null || { echo "Error: instala Git para generar el manifiesto." >&2; exit 1; }

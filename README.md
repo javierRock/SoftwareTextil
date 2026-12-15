@@ -940,7 +940,7 @@ Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado
 Desde la raíz del repositorio, con GNU Make, Docker Compose, curl y OpenSSL:
 
 ```bash
-make demo
+make
 ```
 
 Abre la [SPA](http://127.0.0.1:8083/) o [Swagger UI](http://127.0.0.1:8083/api/docs/).
@@ -948,22 +948,23 @@ Entra como `admin` con `Zuren2026!`. Para la exposición: abre el catálogo,
 registra un ingreso para `ZR-01-M` en **Movimientos** y verifica la alerta de
 `ZR-01-L` en **Stock bajo**.
 
-El comando construye la imagen y arranca PostgreSQL, ejecuta migraciones,
+`make` ejecuta el mismo objetivo que `make demo`: construye la imagen y arranca
+PostgreSQL, ejecuta migraciones,
 comprueba la SPA y Swagger por HTTP y carga los [usuarios demo](#usuarios-de-demostración).
-Usa el proyecto Compose `softwaretextil-demo`, con sus propios volúmenes y
-credenciales generadas localmente. No requiere instalar Python ni Node en el
-host.
+Cada clon usa un proyecto Compose propio, con volúmenes y credenciales locales.
+No requiere instalar Python ni Node en el host.
 
 | Comando | Uso |
 | --- | --- |
-| `make demo DEMO_PORT=8084` | Usa otro puerto si `8083` está ocupado. `DEMO_PORT=0` elige uno libre y muestra la URL. |
+| `make DEMO_PORT=8084` | Usa otro puerto si `8083` está ocupado. `DEMO_PORT=0` elige uno libre y muestra la URL. |
 | `make run` | Arranca sin cargar ni restaurar los datos demo. |
 | `make status` / `make logs` | Consulta servicios y diagnóstico de Gunicorn y PostgreSQL. |
 | `make demo-url` | Recupera las URLs del entorno activo. |
 | `make stop` | Detiene los contenedores y conserva los volúmenes. |
 
-`make demo` restablece el catálogo, el stock y los usuarios de ejemplo
-cada vez. Puedes usar `DEMO_PROJECT=softwaretextil-otra-demo` junto con un
+`make` y `make demo` restablecen el catálogo, el stock y los usuarios de ejemplo
+cada vez. `make help` lista todos los objetivos. Puedes usar
+`DEMO_PROJECT=softwaretextil-otra-demo` junto con un
 puerto distinto para una segunda instancia; usa el mismo `DEMO_PROJECT` en
 `make status`, `make logs` y `make stop` para gestionarla.
 
