@@ -1,6 +1,6 @@
 [project]
 name = "software-textil"
-version = "0.1.0"
+version = "1.0.0"
 description = "Sistema de gestion textil con Django + DRF + PostgreSQL y arquitectura DDD."
 requires-python = ">=3.11"
 dependencies = [

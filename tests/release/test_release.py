@@ -18,8 +18,8 @@ def test_configuracion_release_usa_metadatos_del_proyecto() -> None:
     config = load_config()
 
     assert config.name == "software-textil"
-    assert config.version == "0.1.0"
-    assert config.archive.name == "software-textil-0.1.0.zip"
+    assert config.version == "1.0.0"
+    assert config.archive.name == "software-textil-1.0.0.zip"
 
 
 @pytest.mark.parametrize("path", ["../secret", "/secret", "apps/../../secret"])
