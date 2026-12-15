@@ -36,9 +36,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --locked
-      - name: Analisis estatico (informativo; deuda previa en inventario/catalogo)
-        continue-on-error: true
-        run: uv run --locked ruff check .
+      - name: Lint y formato de Python
+        run: make lint
       - name: Pruebas unitarias, de integracion y cobertura
         run: make reportes
       - name: Publicar reportes

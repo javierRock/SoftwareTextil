@@ -2,6 +2,8 @@
 
 Sistema web académico para gestionar una operación textil de extremo a extremo. El producto integra una API Django/DRF, una **SPA React** y PostgreSQL en un único despliegue modular.
 
+**Para la exposición.** Muestra el ciclo de un pedido de dos polos, sigue esa solicitud por el código y cierra con la ejecución de Jenkins asociada al commit. [Recorrido de exposición](#exposicion) · [Composición de solicitudes](#composicion) · [Evidencia CI/CD](#cicd)
+
 ![Arquitectura principal de SoftwareTextil](assets/figuras_uml/figura-11-arquitectura-capas.png "Arquitectura en capas de SoftwareTextil")
 
 > **Estado documental:** este README describe el código ejecutable del repositorio. Los diagramas UML y prototipos históricos se conservan como evidencia del proceso; cuando difieren, prevalecen el modelo *as-built*, las migraciones y las pruebas.
@@ -24,6 +26,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [13. Referencias](#referencias)
 - [14. Módulos y servicios REST](#servicios-rest)
 - [15. Integración y entrega continua](#cicd)
+- [16. Exposición y orden de demostración](#exposicion)
 
 <!-- ### Matriz de evidencia para la evaluación
 
@@ -38,15 +41,16 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 | Gestión del proyecto | [Gestión con Jira](#gestion) | Epics, historias, subtareas, responsables, estados y capturas |
 | Calidad | [Pruebas y calidad](#calidad) | Pruebas, integridad PostgreSQL, Ruff, ESLint y build reproducible |
 
-<a id="equipo"></a> --->
+-->
 
+<a id="equipo"></a>
 ## 1. Equipo de trabajo
 
 **Nombre del equipo:** SoftwareTextil
 
 **Curso:** Ingeniería de Software II (2026-B)
 
-| Integrante | Módulo asignado | Rama de trabajo |
+| Integrante | Módulo asignado | Rama histórica de trabajo |
 | --- | --- | --- |
 | Gutierrez Castilla, Carlos Enrique | Autenticación y Roles | `feature/autenticacion-carlos` |
 | Huayhua Perez, Lizzy Arlette | Catálogo | `feature/catalogo-lizzy` |
@@ -55,7 +59,7 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 | Peñalva Humire, Javier Alonzo | Pagos | `feature/pagos-javier` |
 | Gama Llicahua, Fernando Antonio   | Despachos | `feature/despachos-fernando` |
 
-La asignación se materializa en apps Django por contexto y se documenta en [`docs/guias/`](docs/guias/). Las ramas se integran mediante Pull Request (PR) hacia `dev`; `main` representa la versión estable.
+La asignación se materializa en apps Django por contexto y se documenta en [`docs/guias/`](docs/guias/). Las ramas históricas identifican el reparto inicial. [Ramas publicadas](https://github.com/javierRock/SoftwareTextil/branches) · [Tablero del equipo](https://github.com/users/javierRock/projects/2/views/1)
 
 <a id="proposito"></a> 
 ## 2. Propósito del proyecto
@@ -293,6 +297,39 @@ flowchart TB
 | Bloqueo pesimista | `select_for_update()` serializa cambios concurrentes sobre carrito, pedido, pago, despacho y stock. |
 | Integridad en profundidad | Dominio, serializers y restricciones PostgreSQL protegen invariantes en fronteras complementarias. |
 | SPA compilada dentro del despliegue | Vite produce `frontend/inventario/dist`; Django sirve sus estáticos y el fallback de `BrowserRouter`. |
+
+<a id="composicion"></a>
+### Composición de solicitudes y contextos
+
+**Ventas (Sales Context)** agrupa Carrito, Pedidos, Pagos y Despachos. Catálogo define las variantes y sus precios. Inventario gobierna disponibilidad, reservas y movimientos. Usuarios aporta identidad y permisos. `compartido` reúne conceptos transversales. El Support Context de tickets pertenece al ejemplo didáctico del enunciado. En SoftwareTextil, Catálogo e Inventario cumplen las funciones de apoyo a la venta.
+
+~~~mermaid
+sequenceDiagram
+    participant R as React
+    participant P as Pedidos
+    participant C as Carrito
+    participant I as Inventario
+    R->>P: POST /api/ventas/pedidos/
+    P->>C: Lee y bloquea el carrito del cliente
+    P->>I: Reserva las unidades por variante
+    I-->>P: Reserva aplicada o error
+    alt Reserva aceptada
+        P->>P: Guarda el pedido y el carrito convertido
+        P-->>R: HTTP 201 y datos del pedido
+    else Stock insuficiente
+        P-->>R: HTTP 400 y operación revertida
+    end
+~~~
+
+| Ruta | Orden de módulos | Dónde comprobarlo |
+| --- | --- | --- |
+| `POST /api/ventas/pedidos/` | Carrito → Inventario → persistencia de Pedido y Carrito en una transacción. | [Vista](apps/ventas/pedidos/presentation/views.py), [fábrica](apps/ventas/pedidos/infrastructure/factories.py) y [servicio](apps/ventas/pedidos/application/services.py). |
+| `POST /api/ventas/pagos/{id}/aprobar/` | Pago y Pedido → aprobación → Pedido marcado como pagado en la misma transacción. | [Vista](apps/ventas/pagos/presentation/views.py) y [servicio](apps/ventas/pagos/application/services.py). |
+| `POST /api/ventas/despachos/{id}/confirmar/` | Despacho y Pedido → descuenta la reserva y registra la salida en Inventario → guarda la guía y el despacho. | [Vista](apps/ventas/despachos/presentation/views.py) y [servicio](apps/ventas/despachos/application/services.py). |
+
+[El enrutador de Django](config/urls.py) selecciona el módulo. Cada vista y su fábrica preparan los adaptadores, y el servicio coordina las reglas y escrituras. [Pruebas del mapeo de rutas](tests/ventas/test_rutas_ventas.py) · [Prueba integrada pedido → pago → despacho](tests/ventas/test_api_carrito_pedidos.py)
+
+La [matriz de rediseño](docs/refactoring/matriz.md) identifica las referencias directas desde Pedidos al repositorio de Inventario y las claves foráneas entre contextos. La interfaz pública de reserva y la separación de los datos se siguen en los issues [#106](https://github.com/javierRock/SoftwareTextil/issues/106) y [#108](https://github.com/javierRock/SoftwareTextil/issues/108).
 
 ### Estructura ejecutable
 
@@ -917,7 +954,7 @@ gitGraph
 
 | Rama | Propósito | Regla |
 | --- | --- | --- |
-| `main` | Entrega estable | Recibe PR desde `dev` |
+| `main` | Destino de una entrega estable | Recibe el PR de promoción desde `dev` tras su revisión |
 | `dev` | Integración del equipo | Recibe PR revisados desde `feature/*` |
 | `feature/<modulo>-<integrante>` | Trabajo aislado por funcionalidad | Commits pequeños; sincronización previa con `dev` |
 
@@ -949,7 +986,7 @@ git clone https://github.com/javierRock/SoftwareTextil.git
 cd SoftwareTextil
 git switch dev
 cp .env.example .env
-uv sync
+uv sync --locked
 docker compose up -d db
 uv run python manage.py migrate
 uv run python manage.py sembrar_demo
@@ -1020,7 +1057,7 @@ La carga de datos demo es un paso separado de la inicialización.
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run pytest
-uv run ruff check .
+make lint
 cd frontend/inventario
 npm test
 npm run lint
@@ -1146,19 +1183,19 @@ después de instalar las dependencias; `make check` verifica que coincida.
 <a id="cicd"></a>
 ## 15. Integración y entrega continua
 
-Configura un job Jenkins **Pipeline script from SCM** con ruta `Jenkinsfile`.
-Para validar antes de integrar usa `*/trabajoFinal`; para el job de integración
-usa `*/dev`. Instala los plugins Pipeline declarativo, GitHub, Git, JUnit y
-Credentials Binding. El agente Linux necesita Docker Compose, Git, Make, uv,
-Node 22, Chromium/Chrome con ChromeDriver y SonarScanner. Configura el Secret
-text `sonarqube-softwaretextil` con permisos de análisis. El Sonar local de
-`compose.sonar.yml` escucha en `127.0.0.1:9007`.
+Configura un job Jenkins **Pipeline script from SCM** que lea `Jenkinsfile`.
+Para revisar la entrega antes de integrar, usa su rama candidata. El job de integración lee `*/dev`.
+Instala los plugins Pipeline declarativo, GitHub, Git, JUnit y Credentials Binding.
+El agente necesita Docker Compose, Git, Make, uv, Python 3.11, Node 22,
+Chromium/Chrome con ChromeDriver y SonarScanner. Configura la credencial
+`sonarqube-softwaretextil` con permisos de análisis. El servicio local de
+`compose.sonar.yml` escucha en `127.0.0.1:9007` de forma predeterminada.
 
 | Etapa | Evidencia |
 | --- | --- |
 | Checkout → Tool Check → PostgreSQL → Construcción | Dependencias bloqueadas, SPA y base de pruebas aislada |
 | Pruebas automatizadas → SonarQube y Quality Gate | JUnit, cobertura global Python ≥ 85 %, LCOV y resultado del Gate |
-| Distribución → Docker Build → Docker Deploy | ZIP con SHA-256, imagen etiquetada y SPA disponible en `:8083` |
+| Distribución → Docker Build → Docker Deploy | ZIP con SHA-256, imagen etiquetada con el commit y comprobaciones HTTP de SPA y estáticos en un puerto local asignado al build |
 | API Tests → Functional Tests | JUnit de las seis colecciones Newman y de los cuatro casos Selenium |
 | Performance → Security | JTL y HTML de JMeter; HTML y JSON del baseline pasivo de ZAP |
 
@@ -1166,6 +1203,9 @@ El primer build instala los triggers del `Jenkinsfile`. Con Jenkins accesible
 desde GitHub, registra un webhook Push hacia `<URL de Jenkins>/github-webhook/`.
 En local, `pollSCM('H/5 * * * *')` verifica cambios sin exponer Jenkins.
 El job archiva `build/reports/` y elimina sus contenedores y volúmenes de prueba.
+JMeter y el baseline pasivo de ZAP se conectan a la red privada del proyecto
+Compose del build. El navegador y Newman consumen la URL local del mismo
+despliegue. Un staging persistente requiere su propio entorno y credenciales.
 
 Con Compose y los datos demo levantados, puedes repetir la parte funcional:
 
@@ -1177,6 +1217,25 @@ done
 BASE_URL=http://127.0.0.1:8083 uv run --locked pytest -m funcional
 ```
 
-Más detalles: [configuración de Jenkins](docs/refactoring/pipeline-jenkins.md),
-[plan del parcial](docs/plan-parcial3.md), [matriz de rediseño](docs/rediseno/smells.md)
-y [GitHub Project](https://github.com/users/javierRock/projects/2/views/1).
+### Trazabilidad del cambio
+
+La [matriz de rediseño](docs/rediseno/smells.md) registra responsables y estrategias. El [tablero](https://github.com/users/javierRock/projects/2/views/1) permite seguir tareas e issues. Los PR enlazan los issues y los efectos comprobados del cambio. [Ejemplo de cierre enlazado a un commit](https://github.com/javierRock/SoftwareTextil/issues/220) · [Flujo Git](docs/flujo_git.md) · [Plan del parcial](docs/plan-parcial3.md) · [Guía de Jenkins](docs/refactoring/pipeline-jenkins.md)
+
+Para la revisión del parcial, usa la [evidencia de la ejecución local de entrega](docs/refactoring/evidencias/entrega-final/README.md). Incluye el commit probado, la causa SCM, el estado de las etapas y los resultados medidos. [Ejecuciones de GitHub Actions](https://github.com/javierRock/SoftwareTextil/actions/workflows/ci.yml)
+
+<a id="exposicion"></a>
+## 16. Exposición y orden de demostración
+
+1. **Proyecto y equipo.** Presenta el problema y muestra los seis responsables en [Equipo](#equipo).
+2. **Flujo de negocio.** En la SPA, selecciona una variante con stock, conviértela en pedido, aprueba el pago con un usuario autorizado y confirma el despacho.
+3. **Arquitectura.** Usa el [diagrama de composición](#composicion) para explicar quién gobierna la variante, el pedido y las existencias. Abre la vista, el servicio y la prueba de pedido a despacho.
+4. **Contrato y validación.** Abre Swagger, muestra `POST /api/ventas/pedidos/` y relaciona la respuesta `201` con la [colección de Pedidos](tests/api/postman/pedidos.postman_collection.json).
+5. **Pipeline y entregables.** Muestra en Jenkins la causa del build, el SHA, el resultado por etapa, el ZIP con su checksum, los informes de pruebas, el Quality Gate y la evidencia HTTP del contenedor. Abre desde el [Project](https://github.com/users/javierRock/projects/2/views/1) el issue y el PR asociados al cambio.
+
+| Ruta para abrir en el repositorio | Contenido |
+| --- | --- |
+| `apps/`, `config/` | Apps del backend, configuración Django y entrada de solicitudes. |
+| `frontend/inventario/` | SPA React, componentes, rutas y cliente HTTP. |
+| `docs/api/` y `docs/refactoring/` | OpenAPI, diseño, validación y evidencia de Jenkins. |
+| `tests/` | Pruebas de dominio, integración, navegador, API y rendimiento. |
+| `Makefile`, `Jenkinsfile`, `Dockerfile`, `docker-compose.yml` | Construcción, integración continua y despliegue reproducible. |

@@ -2,10 +2,12 @@
 
 El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) está preparado para un job Pipeline desde SCM que construya la rama `dev`. La [matriz](matriz.md) contiene los hallazgos por módulo, responsable, prioridad y estrategia. La [trazabilidad](trazabilidad.md) enlaza los issues, el Kanban y los commits.
 
+La [validación de la entrega](evidencias/entrega-final/README.md) registra la ejecución completa lanzada por sondeo SCM sobre la rama candidata. Los builds de noviembre se conservan más abajo como evidencia histórica.
+
 ## Configuración del job
 
-- Usar **Pipeline script from SCM**, el repositorio `javierRock/SoftwareTextil`, la rama `*/dev` y la ruta `Jenkinsfile`. Para validar el Trabajo Final antes de integrarlo, usar otro job que lea `*/trabajoFinal` y una clave Sonar diferente.
-- El agente Linux necesita Git, Make, Docker Compose, uv, Python 3.11, Node 22.14.0 (o posterior de la serie 22), npm, Chromium/Chrome con ChromeDriver y SonarScanner CLI. Ejecutarlo en la misma máquina que [SonarQube local](http://localhost:9007/projects), o ajustar el parámetro `SONAR_HOST_URL`.
+- Usar **Pipeline script from SCM**, el repositorio `javierRock/SoftwareTextil`, la rama `*/dev` y la ruta `Jenkinsfile`. Para validar antes de integrar, usar otro job que lea la rama candidata y una clave Sonar diferente.
+- El agente necesita Git, Make, Docker Compose, uv, Python 3.11, Node de `.node-version`, npm, Chromium/Chrome con ChromeDriver y SonarScanner CLI. Ejecutarlo en la misma máquina que [SonarQube local](http://localhost:9007/projects), o ajustar `SONAR_HOST_URL`.
 - Usar los plugins de Pipeline declarativo, GitHub, Git, JUnit y Credentials Binding. Guardar el token del proyecto de CI en Jenkins como **Secret text** con ID `sonarqube-softwaretextil`.
 - El escaneo está activado de forma predeterminada. `SONAR_PROJECT_KEY` apunta por defecto a `softwaretextil-dev-ci`, la clave reservada para el job de `dev`. Preparar esa clave en SonarQube y usar un token con permiso de análisis sobre ella. Para la comparación histórica utilizar el [proyecto separado](http://localhost:9000/dashboard?id=softwaretextil-refactoring-compare).
 - Ejecutar el job una vez para registrar `githubPush()` y `pollSCM('H/5 * * * *')`. En GitHub, si Jenkins es accesible desde fuera del agente, configurar un webhook Push hacia `https://<jenkins>/github-webhook/`. En Jenkins local basta el sondeo SCM.
@@ -19,10 +21,10 @@ El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/
 | Pruebas automatizadas | Django verifica la configuración y las migraciones. Pytest y Node ejecutan sus suites. ESLint revisa el frontend. | JUnit de Python y Node, cobertura Python en XML y HTML, y LCOV del cliente HTTP. |
 | Distribución verificable | Recolecta estáticos, crea el ZIP y su SHA-256 y comprueba una copia extraída. | ZIP y checksum archivados en Jenkins. |
 | SonarQube y Quality Gate | Importa XML y LCOV y espera el resultado del Gate. Una falla del análisis o del Gate falla el job. | Consola de Jenkins y dashboard de SonarQube. |
-| Docker Build y Docker Deploy | Construye una imagen por build y arranca un entorno efímero en `127.0.0.1:8083`. | Log con imagen, verificación de SPA y carga de datos demo. |
+| Docker Build y Docker Deploy | Construye la imagen con etiqueta de revisión y arranca Compose con un puerto local asignado al build. | `docker-image.txt`, `docker-services.json` y `docker-smoke.txt`. |
 | API y Selenium | Repite los escenarios REST y los flujos de navegador sobre la aplicación desplegada. | `build/reports/*junit.xml` |
 | Rendimiento | 20 hilos, 10 segundos de rampa, 60 muestras HTTP 200 en menos de 2 s. | `build/reports/jmeter.jtl` y `build/reports/jmeter-html/` |
-| Seguridad | Baseline pasivo de ZAP contra la aplicación efímera del job. | `build/reports/zap/` |
+| Seguridad | Baseline pasivo de ZAP contra la aplicación efímera del job, desde la red privada de Compose. La opción `-I` permite warnings y el informe los conserva para revisión. | `build/reports/zap/` |
 
 Las etapas ejecutan la construcción y las pruebas una sola vez. La distribución se archiva como evidencia de construcción. `make check` sigue disponible como verificación estricta de Ruff. [Configuración del scanner y del Quality Gate](https://docs.sonarsource.com/sonarqube-server/2025.2/analyzing-source-code/ci-integration/overview).
 
@@ -49,4 +51,4 @@ El 23 de noviembre de 2026, el build #5 de `sotfwareTextil` terminó en **SUCCES
 
 ![Jenkins build 5 con construcción, pruebas, distribución y Quality Gate aprobados](evidencias/capturas-exposicion/jenkins-build-5.png)
 
-El PR #46 sigue en revisión para `dev`. La [comparación antes y después](sonarqube-local.md#capturas-de-la-comparación) corresponde a dos análisis anteriores. Los jobs de backend y frontend también aprobaron en [GitHub Actions para el mismo commit](https://github.com/javierRock/SoftwareTextil/actions/runs/45305647561).
+El [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) se integró en `dev`. La [comparación antes y después](sonarqube-local.md#capturas-de-la-comparación) corresponde a dos análisis anteriores. Los jobs de backend y frontend también aprobaron en [GitHub Actions para el mismo commit](https://github.com/javierRock/SoftwareTextil/actions/runs/45305647561).

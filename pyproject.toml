@@ -4,13 +4,14 @@ version = "0.1.0"
 description = "Sistema de gestion textil con Django + DRF + PostgreSQL y arquitectura DDD."
 requires-python = ">=3.11"
 dependencies = [
-    "Django>=5.0",
-    "djangorestframework>=3.15",
+    "Django>=5.2.20,<6; python_version < '3.12'",
+    "Django>=6.0.11,<6.1; python_version >= '3.12'",
+    "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
     "drf-spectacular>=0.30.0",
     "drf-spectacular-sidecar>=2026.10.1",
     "gunicorn>=27.0.1",
-    "pillow>=12.3.0",
+    "pillow>=13.0.0",
     "psycopg2-binary>=2.9",
     "whitenoise>=6.12.0",
 ]
@@ -32,7 +33,8 @@ markers = ["funcional: pruebas Selenium contra un despliegue con datos demo"]
 [tool.coverage.run]
 branch = true
 # Incluye los módulos Python de la aplicación y las herramientas de CI.
-source = ["apps", "config", "scripts"]
+# Mantiene rutas inequívocas desde la raíz en los informes Cobertura.
+source = ["."]
 relative_files = true
 omit = ["*/migrations/*", "*/tests/*"]
 
@@ -43,11 +45,13 @@ directory = "build/reports/coverage-html"
 output = "build/reports/coverage.xml"
 
 [tool.coverage.report]
+include = ["apps/*", "config/*", "scripts/*"]
 fail_under = 85
 show_missing = true
 
 [tool.uv]
 package = false
+constraint-dependencies = ["sqlparse>=0.6.0"]
 
 [tool.software-textil.release]
 format = "zip"

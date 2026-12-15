@@ -34,6 +34,11 @@ services:
       DJANGO_LOCAL_HTTP: ${DJANGO_LOCAL_HTTP:-0}
     ports:
       - "127.0.0.1:${WEB_PORT:-8083}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     volumes:
       - media:/app/media
 

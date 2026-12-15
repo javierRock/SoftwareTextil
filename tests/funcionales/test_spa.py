@@ -53,7 +53,7 @@ class MovimientosPage(Zuren):
         self.visible(By.NAME, "cantidad").send_keys("1")
         self.visible(By.NAME, "motivo").send_keys(motivo)
         self.text("button", "Guardar operación").click()
-        self.text("p", "Inventario actualizado correctamente.")
+        self.text("output", "Inventario actualizado correctamente.")
         self.visible(By.CSS_SELECTOR, 'button[aria-label="Cerrar"]').click()
 
         self.elegir_variante("section.filter-bar select", sku)
@@ -64,10 +64,11 @@ class MovimientosPage(Zuren):
 def navegador():
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
+    options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1440,900")
     options.add_argument("--disable-dev-shm-usage")
     if chromium := shutil.which("chromium"):
-        options.binary_location = chromium
+        options.binary_location = os.path.realpath(chromium)
     with webdriver.Chrome(options=options) as browser:
         yield browser
 
