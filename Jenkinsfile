@@ -21,7 +21,6 @@ pipeline {
     environment {
         DB_NAME = 'software_textil_quality_jenkins'
         DB_HOST = '127.0.0.1'
-        BASE_URL = 'http://127.0.0.1:8083'
     }
     stages {
         stage('Checkout') {
@@ -38,6 +37,11 @@ pipeline {
                     command -v curl
                     command -v openssl
                 '''
+                script {
+                    if (params.RUN_SONAR) {
+                        sh 'command -v sonar-scanner'
+                    }
+                }
             }
         }
         stage('PostgreSQL de pruebas') {
@@ -103,23 +107,42 @@ pipeline {
         }
         stage('Docker Build') {
             steps {
-                sh 'docker build -t "softwaretextil:${BUILD_NUMBER}" -t softwaretextil:latest .'
+                script {
+                    env.SOFTWARETEXTIL_IMAGE = "softwaretextil:${env.COMPOSE_PROJECT_NAME}"
+                }
+                sh '''
+                    revision=$(git rev-parse HEAD)
+                    docker build --label "org.opencontainers.image.revision=$revision" \
+                        -t "$SOFTWARETEXTIL_IMAGE" .
+                '''
             }
         }
         stage('Docker Deploy') {
             steps {
-                sh '''
-                    set -eu
-                    set +x
-                    export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
-                    export DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=8083
-                    export DB_NAME=software_textil_app DB_USER=postgres DB_PASSWORD="$(openssl rand -hex 24)"
-                    export SOFTWARETEXTIL_IMAGE="softwaretextil:${BUILD_NUMBER}"
-                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" up -d --wait --no-build web
-                    curl --retry 15 --retry-delay 2 --retry-connrefused --fail --silent --show-error "$BASE_URL/" -o /dev/null
-                    curl --fail --silent --show-error "$BASE_URL/static/zuren/assets/app.js" -o /dev/null
-                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" exec -T web python manage.py sembrar_demo
-                '''
+                script {
+                    env.BASE_URL = sh(returnStdout: true, script: '''
+                        set +x
+                        set -eu
+                        export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+                        export DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=0
+                        export ALLOWED_HOSTS=localhost,127.0.0.1,web
+                        export DB_NAME=software_textil_app DB_USER=postgres DB_PASSWORD="$(openssl rand -hex 24)"
+                        project="${COMPOSE_PROJECT_NAME}-app"
+                        docker compose -p "$project" up -d --wait --no-build web >&2
+                        endpoint=$(docker compose -p "$project" port web 8000)
+                        url="http://$endpoint"
+                        mkdir -p build/reports
+                        docker compose -p "$project" ps --format json > build/reports/docker-services.json
+                        docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' \
+                            "$SOFTWARETEXTIL_IMAGE" > build/reports/docker-image.txt
+                        curl --retry 15 --retry-delay 2 --retry-connrefused --fail --silent --show-error \
+                            "$url/" -o /dev/null -w 'SPA %{http_code}\n' > build/reports/docker-smoke.txt
+                        curl --fail --silent --show-error "$url/static/zuren/assets/app.js" \
+                            -o /dev/null -w 'Estáticos %{http_code}\n' >> build/reports/docker-smoke.txt
+                        docker compose -p "$project" exec -T web python manage.py sembrar_demo >&2
+                        printf '%s\n' "$url"
+                    ''').trim()
+                }
             }
         }
         stage('API Tests (Postman)') {
@@ -145,9 +168,9 @@ pipeline {
         stage('Performance (JMeter)') {
             steps {
                 sh '''
-                    docker run --rm --network host --user "$(id -u):$(id -g)" \
+                    docker run --rm --network "${COMPOSE_PROJECT_NAME}-app_default" --user "$(id -u):$(id -g)" \
                         -v "$PWD:/w" justb4/jmeter:5.5 -n \
-                        -Jbase_url="$BASE_URL" -Jjmeter.reportgenerator.temp_dir=/tmp/jmeter \
+                        -Jbase_url=http://web:8000 -Jjmeter.reportgenerator.temp_dir=/tmp/jmeter \
                         -j /w/build/reports/jmeter.log -t /w/tests/performance/softwaretextil.jmx \
                         -l /w/build/reports/jmeter.jtl -e -o /w/build/reports/jmeter-html
                     test -s build/reports/jmeter-html/index.html
@@ -164,9 +187,9 @@ pipeline {
                     # El usuario zap del contenedor necesita escribir en este directorio temporal.
                     install -d -m 0777 build/reports/zap
                     result=0
-                    docker run --name "$zap" --network host -v "$PWD/build/reports/zap:/zap/wrk" \
+                    docker run --name "$zap" --network "${COMPOSE_PROJECT_NAME}-app_default" -v "$PWD/build/reports/zap:/zap/wrk" \
                         ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
-                        -t "$BASE_URL" -r zap.html -J zap.json -I || result=$?
+                        -t http://web:8000 -r zap.html -J zap.json -I || result=$?
                     test -s build/reports/zap/zap.html
                     test -s build/reports/zap/zap.json
                     exit "$result"
