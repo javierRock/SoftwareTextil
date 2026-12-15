@@ -30,7 +30,7 @@ def consumir_reservas(
             "El consumo de reservas requiere un usuario responsable"
         )
 
-    # Todos los despachos toman los bloqueos de stock en el mismo orden.
+    # El orden estable de bloqueos evita interbloqueos entre despachos.
     for variante_id, cantidad in reservas:
         stock = inventario.buscar_por_variante_bloqueada(variante_id)
         if stock is None:
