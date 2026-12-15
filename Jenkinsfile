@@ -21,56 +21,67 @@ pipeline {
     environment {
         DB_NAME = 'software_textil_quality_jenkins'
         DB_HOST = '127.0.0.1'
+        SOFTWARETEXTIL_IMAGE = "softwaretextil:${BUILD_NUMBER}"
     }
     stages {
-        stage('Checkout') {
+        stage('Preparar código') {
             steps {
                 checkout scm
                 sh '''
-                    make clean
+                    rm -rf build dist frontend/inventario/dist
                     mkdir -p build/reports
-                    git rev-parse HEAD | tee build/reports/git-sha.txt
+                    git rev-parse HEAD > build/reports/git-sha.txt
                 '''
             }
         }
-        stage('Tool Check') {
+        stage('Construcción') {
             steps {
-                sh '''
-                    make prerequisites
-                    docker compose version
-                    command -v curl
-                    command -v openssl
-                '''
+                sh 'uv sync --locked'
+                dir('frontend/inventario') {
+                    sh 'npm ci --ignore-scripts'
+                    sh 'npm run build'
+                }
             }
         }
         stage('PostgreSQL de pruebas') {
             steps {
                 script {
                     // El puerto asignado por Docker permite probar varios jobs en el mismo agente.
-                    env.COMPOSE_PROJECT_NAME = sh(returnStdout: true, script: '''
-                        printf 'textil-%s' "$BUILD_TAG" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-'
-                    ''').trim()
-                    env.DB_PORT = sh(returnStdout: true, script: '''
-                        set -eu
-                        export DB_PORT=0
-                        docker compose -f compose.quality.yml up -d --wait db >&2
-                        endpoint=$(docker compose -f compose.quality.yml port db 5432)
-                        port=${endpoint##*:}
-                        test "$port" -gt 0
-                        printf '%s\n' "$port"
-                    ''').trim()
+                    env.COMPOSE_PROJECT_NAME = "textil-${env.BUILD_TAG}".toLowerCase().replaceAll('[^a-z0-9_-]', '-')
+                    sh 'DB_PORT=0 docker compose -f compose.quality.yml up -d --wait db'
+                    env.DB_PORT = sh(
+                        script: 'docker compose -f compose.quality.yml port db 5432', returnStdout: true
+                    ).trim().split(':').last()
                 }
-            }
-        }
-        stage('Construcción') {
-            steps {
-                sh 'make deps frontend-build'
             }
         }
         stage('Pruebas automatizadas') {
             steps {
-                sh 'make lint django-check reportes frontend-reportes'
-                sh 'npm --prefix frontend/inventario run lint'
+                sh '''
+                    uv run --locked ruff check .
+                    uv run --locked ruff format --check --exclude '*.md' .
+                '''
+                withEnv(['DJANGO_SETTINGS_MODULE=config.settings.build']) {
+                    sh '''
+                        uv run --locked python manage.py check
+                        uv run --locked python manage.py makemigrations --check --dry-run
+                        uv run --locked python manage.py spectacular --validate --fail-on-warn --file build/openapi.yaml
+                        diff -u docs/api/openapi.yaml build/openapi.yaml
+                    '''
+                }
+                sh '''
+                    PGCONNECT_TIMEOUT=5 uv run --locked pytest --cov \\
+                        --cov-report=term --cov-report=html --cov-report=xml \\
+                        --junitxml=build/reports/junit.xml
+
+                    node --experimental-test-coverage \\
+                        --test-coverage-include='frontend/inventario/src/services/api.js' \\
+                        --test-reporter=spec --test-reporter-destination=stdout \\
+                        --test-reporter=junit --test-reporter-destination=build/reports/node-junit.xml \\
+                        --test-reporter=lcov --test-reporter-destination=build/reports/frontend-lcov.info \\
+                        --test frontend/inventario/src/services/*.test.js
+                    npm --prefix frontend/inventario run lint
+                '''
             }
         }
         stage('SonarQube y Quality Gate') {
@@ -101,45 +112,59 @@ pipeline {
         }
         stage('Distribución verificable') {
             steps {
-                sh 'make collect-static release-zip release-verify'
+                sh '''
+                    uv run --locked python manage.py collectstatic --settings=config.settings.build --noinput --clear
+                    uv run --locked python -m scripts.package_release
+                    uv run --locked python -m scripts.verify_release
+                '''
                 archiveArtifacts artifacts: 'dist/*.zip,dist/*.zip.sha256', fingerprint: true
             }
         }
-        stage('Docker Build') {
+        stage('Imagen Docker') {
             steps {
-                sh 'docker build -t "softwaretextil:${BUILD_NUMBER}" -t softwaretextil:latest .'
+                sh 'docker build --tag "$SOFTWARETEXTIL_IMAGE" --tag softwaretextil:latest .'
             }
         }
-        stage('Docker Deploy') {
+        stage('Despliegue Docker') {
             steps {
+                sh '''
+                    set +x
+                    DJANGO_SECRET_KEY=$(uv run --locked python -c 'from secrets import token_hex; print(token_hex(32))')
+                    DB_PASSWORD=$(uv run --locked python -c 'from secrets import token_hex; print(token_hex(24))')
+                    export DJANGO_SECRET_KEY DB_PASSWORD
+
+                    DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=0 DB_NAME=software_textil_app DB_USER=postgres \\
+                        docker compose -p "${COMPOSE_PROJECT_NAME}-app" up -d --wait --no-build web
+                '''
                 script {
-                    env.BASE_URL = sh(returnStdout: true, script: '''
-                        set +x
-                        set -eu
-                        export DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
-                        export DJANGO_LOCAL_HTTP=1 DB_PORT=0 WEB_PORT=0
-                        export DB_NAME=software_textil_app DB_USER=postgres DB_PASSWORD="$(openssl rand -hex 24)"
-                        export SOFTWARETEXTIL_IMAGE="softwaretextil:${BUILD_NUMBER}"
-                        project="${COMPOSE_PROJECT_NAME}-app"
-                        docker compose -p "$project" up -d --wait --no-build web >&2
-                        endpoint=$(docker compose -p "$project" port web 8000)
-                        port=${endpoint##*:}
-                        test "$port" -gt 0
-                        base_url="http://127.0.0.1:$port"
-                        root=$(curl --retry 15 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
-                            -o /dev/null -w '%{http_code}' "$base_url/")
-                        js=$(curl --fail --silent --show-error \
-                            -o /dev/null -w '%{http_code}' "$base_url/static/zuren/assets/app.js")
-                        test "$root" = 200 && test "$js" = 200
-                        docker compose -p "$project" exec -T web python manage.py sembrar_demo >&2
-                        printf 'Imagen: %s\\nURL: %s\\nGET /: %s\\nGET /static/zuren/assets/app.js: %s\\n' \
-                            "$SOFTWARETEXTIL_IMAGE" "$base_url" "$root" "$js" > build/reports/docker-deploy.txt
-                        printf '%s\\n' "$base_url"
-                    ''').trim()
+                    def endpoint = sh(
+                        script: 'docker compose -p "${COMPOSE_PROJECT_NAME}-app" port web 8000', returnStdout: true
+                    ).trim()
+                    env.BASE_URL = "http://${endpoint}"
+                    timeout(time: 45, unit: 'SECONDS') {
+                        waitUntil(quiet: true) {
+                            sh(returnStatus: true, script: '''
+                                node --input-type=module -e '
+                                    const { BASE_URL, SOFTWARETEXTIL_IMAGE } = process.env;
+                                    console.log("Imagen:", SOFTWARETEXTIL_IMAGE);
+                                    console.log("URL:", BASE_URL);
+                                    for (const path of ["/", "/static/zuren/assets/app.js"]) {
+                                        const response = await fetch(BASE_URL + path, {
+                                            redirect: "manual",
+                                            signal: AbortSignal.timeout(5000),
+                                        });
+                                        console.log(`GET ${path}: ${response.status}`);
+                                        if (response.status !== 200) process.exitCode = 1;
+                                    }
+                                ' > build/reports/docker-deploy.txt
+                            ''') == 0
+                        }
+                    }
                 }
+                sh 'docker compose -p "${COMPOSE_PROJECT_NAME}-app" exec -T web python manage.py sembrar_demo'
             }
         }
-        stage('API Tests (Postman)') {
+        stage('Pruebas de API (Newman)') {
             steps {
                 sh '''
                     set -eu
@@ -154,12 +179,12 @@ pipeline {
                 '''
             }
         }
-        stage('Functional Tests (Selenium)') {
+        stage('Pruebas funcionales (Selenium)') {
             steps {
                 sh 'uv run --locked pytest -m funcional --junitxml=build/reports/selenium-junit.xml'
             }
         }
-        stage('Performance (JMeter)') {
+        stage('Rendimiento (JMeter)') {
             steps {
                 sh '''
                     docker run --rm --network host --user "$(id -u):$(id -g)" \
@@ -172,7 +197,7 @@ pipeline {
                 '''
             }
         }
-        stage('Security (OWASP ZAP)') {
+        stage('Seguridad (OWASP ZAP)') {
             steps {
                 sh '''
                     set -eu
@@ -200,8 +225,10 @@ pipeline {
             sh '''
                 if [ -n "${COMPOSE_PROJECT_NAME:-}" ]; then
                     docker rm -fv "${COMPOSE_PROJECT_NAME}-zap" >/dev/null 2>&1 || true
-                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" down --volumes
-                    docker compose -f compose.quality.yml down --volumes
+                    result=0
+                    docker compose -p "${COMPOSE_PROJECT_NAME}-app" down --volumes || result=$?
+                    docker compose -f compose.quality.yml down --volumes || result=$?
+                    exit "$result"
                 fi
             '''
         }

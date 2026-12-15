@@ -5,7 +5,7 @@ El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/
 ## Configuración del job
 
 - Usar **Pipeline script from SCM**, el repositorio `javierRock/SoftwareTextil` y la ruta `Jenkinsfile`. El job de evaluación lee `*/feature/parcial3-entrega`; el job de integración puede seguir `*/dev` después de aprobar el PR.
-- El agente Linux necesita Git, Make, Docker Compose, uv, Python 3.11, Node compatible con Vite (véase `.node-version`), npm, Chromium/Chrome con ChromeDriver y SonarScanner CLI. Ejecutarlo en la misma máquina que [SonarQube local](http://127.0.0.1:9000/projects), o ajustar el parámetro `SONAR_HOST_URL`.
+- El agente Linux necesita Git, Docker Compose, uv, Python 3.11, Node compatible con Vite (véase `.node-version`), npm, Chromium/Chrome con ChromeDriver y SonarScanner CLI. Ejecutarlo en la misma máquina que [SonarQube local](http://127.0.0.1:9000/projects), o ajustar el parámetro `SONAR_HOST_URL`.
 - Usar los plugins de Pipeline declarativo, GitHub, Git, JUnit y Credentials Binding. Guardar el token del proyecto de CI en Jenkins como **Secret text** con ID `sonarqube-softwaretextil`.
 - El escaneo está activado de forma predeterminada. `SONAR_PROJECT_KEY` apunta a `softwaretextil-jenkins-validation`; el token debe tener permiso de análisis sobre esa clave. Para la comparación histórica utilizar el [proyecto separado](http://localhost:9000/dashboard?id=softwaretextil-refactoring-compare).
 - Ejecutar el job una vez para registrar `githubPush()` y `pollSCM('H/5 * * * *')`. En GitHub, si Jenkins es accesible desde fuera del agente, configurar un webhook Push hacia `https://<jenkins>/github-webhook/`. En Jenkins local basta el sondeo SCM.
@@ -19,7 +19,7 @@ El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/
 | Pruebas automatizadas | Django verifica la configuración y las migraciones. Pytest y Node ejecutan sus suites. ESLint revisa el frontend. | JUnit de Python y Node, cobertura Python en XML y HTML, y LCOV del cliente HTTP. |
 | Distribución verificable | Recolecta estáticos, crea el ZIP y su SHA-256 y comprueba una copia extraída. | ZIP y checksum archivados en Jenkins. |
 | SonarQube y Quality Gate | Importa XML y LCOV y espera el resultado del Gate. Una falla del análisis o del Gate falla el job. | Consola de Jenkins y dashboard de SonarQube. |
-| Docker Build y Docker Deploy | Construye una imagen por build y arranca un entorno efímero en un puerto libre de `127.0.0.1`. | `docker-deploy.txt` con imagen, puerto y comprobaciones de la SPA. |
+| Imagen Docker y Despliegue Docker | Construye una imagen por build y la reutiliza en un entorno efímero en un puerto libre de `127.0.0.1`. | `docker-deploy.txt` con imagen, puerto y comprobaciones de la SPA. |
 | API y Selenium | Repite los escenarios REST y los flujos de navegador sobre la aplicación desplegada. | `build/reports/*junit.xml` |
 | Rendimiento | 20 hilos, 10 segundos de rampa, 60 muestras HTTP 200 en menos de 2 s. | `build/reports/jmeter.jtl` y `build/reports/jmeter-html/` |
 | Seguridad | Baseline pasivo de ZAP contra la aplicación efímera del job. | `build/reports/zap/` |

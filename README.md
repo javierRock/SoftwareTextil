@@ -1192,16 +1192,16 @@ registró **612 resultados aprobados, 0 fallidos y 0 omitidos**: 449 de pytest,
 
 | Etapa | Implementación y reportes archivados |
 | --- | --- |
-| Checkout → Tool Check | `checkout scm`, `git-sha.txt`, versiones y herramientas del agente |
-| PostgreSQL → Construcción | `compose.quality.yml`, `uv sync --locked`, `npm ci`, `vite build` |
+| Preparar código | `checkout scm`, limpieza de salidas anteriores y registro en `git-sha.txt` |
+| Construcción → PostgreSQL de pruebas | `uv sync --locked`, `npm ci --ignore-scripts`, `npm run build` y `compose.quality.yml` |
 | Pruebas automatizadas | Ruff, Django/migraciones/OpenAPI, ESLint, `junit.xml`, `node-junit.xml`, `coverage.xml`, `coverage-html/` y `frontend-lcov.info`; mínimo Python del 85 % |
 | SonarQube y Quality Gate | Analiza el SHA registrado; importa Cobertura y LCOV y espera el Gate. Archiva `sonar-task.txt` y `sonar-scanner.log` |
-| Distribución verificable | `make collect-static release-zip release-verify`; manifiesto con SHA, ZIP y checksum archivados en `dist/` |
-| Docker Build → Docker Deploy | Imagen `softwaretextil:<número>`, Compose con puerto de loopback asignado por Docker, datos demo y HTTP 200 documentados en `docker-deploy.txt` |
-| API Tests | Newman 6.2.2; seis `newman-*-junit.xml` con estado HTTP, tiempo menor a 2 s y aserciones de negocio |
-| Functional Tests | `pytest -m funcional` con Chromium y ChromeDriver; `selenium-junit.xml` de los cuatro flujos |
-| Performance | JMeter 5.5; `jmeter.jtl` y `jmeter-html/index.html`; 60 muestras HTTP 200 y cada una por debajo de 2 s |
-| Security | Baseline **pasivo** de OWASP ZAP; `zap/zap.html` y `zap/zap.json`. Los avisos se informan y los errores de ejecución fallan la etapa |
+| Distribución verificable | Django recolecta los estáticos y los módulos de empaquetado y verificación generan y comprueban el ZIP, su manifiesto y su checksum |
+| Imagen Docker → Despliegue Docker | Compose reutiliza `softwaretextil:<número>` en un puerto de loopback asignado por Docker. Los HTTP 200 quedan en `docker-deploy.txt` |
+| Pruebas de API (Newman) | Newman 6.2.2; seis `newman-*-junit.xml` con estado HTTP, tiempo menor a 2 s y aserciones de negocio |
+| Pruebas funcionales (Selenium) | `pytest -m funcional` con Chromium y ChromeDriver; `selenium-junit.xml` de los cuatro flujos |
+| Rendimiento (JMeter) | JMeter 5.5; `jmeter.jtl` y `jmeter-html/index.html`; 60 muestras HTTP 200 y cada una por debajo de 2 s |
+| Seguridad (OWASP ZAP) | Baseline **pasivo** de OWASP ZAP; `zap/zap.html` y `zap/zap.json`. Los avisos se informan y los errores de ejecución fallan la etapa |
 | Post y limpieza | Publica JUnit; archiva `build/reports/**`; elimina contenedores y volúmenes de la ejecución. La imagen queda etiquetada localmente |
 
 El primer build registra los disparadores. **Manual**: «Build with Parameters»;
