@@ -10,7 +10,13 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.compartido.presentation.permissions import EsPersonalInventario
-from apps.compartido.presentation.schema import ID_UUID
+from apps.compartido.presentation.schema import (
+    CONFLICTO,
+    ENTRADA_INVALIDA,
+    ID_UUID,
+    NO_ENCONTRADO,
+    REQUIERE_ROL,
+)
 from apps.inventario.application.services import ServicioInventario
 from apps.inventario.domain.excepciones import (
     InventarioError,
@@ -30,6 +36,13 @@ from apps.inventario.presentation.serializers import (
 from config.inventario import construir_inventario as _servicio
 from config.inventario import construir_reporte_inventario as _servicio_reporte
 
+_MOVIMIENTO_RESPUESTAS = {
+    201: MovimientoSerializer,
+    **REQUIERE_ROL,
+    **ENTRADA_INVALIDA,
+    **NO_ENCONTRADO,
+}
+
 
 def _responsable(request) -> str:
     """El responsable del movimiento sale de la sesion autenticada.
@@ -44,8 +57,21 @@ def _responsable(request) -> str:
 
 
 @extend_schema_view(
-    retrieve=extend_schema(parameters=[ID_UUID]),
-    create=extend_schema(request=CrearStockSerializer),
+    list=extend_schema(responses={200: StockSerializer(many=True), **REQUIERE_ROL}),
+    retrieve=extend_schema(
+        parameters=[ID_UUID],
+        responses={200: StockSerializer, **REQUIERE_ROL, **NO_ENCONTRADO},
+    ),
+    create=extend_schema(
+        request=CrearStockSerializer,
+        responses={
+            201: StockSerializer,
+            **REQUIERE_ROL,
+            **ENTRADA_INVALIDA,
+            **NO_ENCONTRADO,
+            **CONFLICTO,
+        },
+    ),
 )
 class StockViewSet(viewsets.ViewSet):
     permission_classes: ClassVar[list] = [EsPersonalInventario]
@@ -56,7 +82,11 @@ class StockViewSet(viewsets.ViewSet):
 
     @extend_schema(
         parameters=[OpenApiParameter("categoria_id", OpenApiTypes.UUID)],
-        responses=CategoriaStockAgrupadaSerializer(many=True),
+        responses={
+            200: CategoriaStockAgrupadaSerializer(many=True),
+            **REQUIERE_ROL,
+            **NO_ENCONTRADO,
+        },
     )
     @action(detail=False, methods=["get"], url_path="por-categoria")
     def por_categoria(self, request):
@@ -67,7 +97,9 @@ class StockViewSet(viewsets.ViewSet):
             return respuesta_de_error_inventario(error)
         return Response(CategoriaStockAgrupadaSerializer(resumen, many=True).data)
 
-    @extend_schema(responses=VarianteStockBajoMinimoSerializer(many=True))
+    @extend_schema(
+        responses={200: VarianteStockBajoMinimoSerializer(many=True), **REQUIERE_ROL}
+    )
     @action(detail=False, methods=["get"], url_path="bajo-minimo")
     def bajo_minimo(self, request):
         alertas = _servicio().listar_stock_bajo_minimo()
@@ -81,6 +113,9 @@ class StockViewSet(viewsets.ViewSet):
                 200,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             ): OpenApiTypes.BINARY,
+            **REQUIERE_ROL,
+            **ENTRADA_INVALIDA,
+            **NO_ENCONTRADO,
         },
     )
     @action(detail=False, methods=["get"], url_path="reporte")
@@ -129,9 +164,7 @@ class StockViewSet(viewsets.ViewSet):
             )
         return Response(StockSerializer(stock).data)
 
-    @extend_schema(
-        request=MovimientoStockSerializer, responses={201: MovimientoSerializer}
-    )
+    @extend_schema(request=MovimientoStockSerializer, responses=_MOVIMIENTO_RESPUESTAS)
     @action(detail=False, methods=["post"], url_path="ingresos")
     def registrar_ingreso(self, request):
         return self._registrar_movimiento(
@@ -140,9 +173,7 @@ class StockViewSet(viewsets.ViewSet):
             self._aplicar_ingreso,
         )
 
-    @extend_schema(
-        request=MovimientoStockSerializer, responses={201: MovimientoSerializer}
-    )
+    @extend_schema(request=MovimientoStockSerializer, responses=_MOVIMIENTO_RESPUESTAS)
     @action(detail=False, methods=["post"], url_path="salidas")
     def registrar_salida(self, request):
         return self._registrar_movimiento(
@@ -151,7 +182,7 @@ class StockViewSet(viewsets.ViewSet):
             self._aplicar_salida,
         )
 
-    @extend_schema(request=AjusteStockSerializer, responses={201: MovimientoSerializer})
+    @extend_schema(request=AjusteStockSerializer, responses=_MOVIMIENTO_RESPUESTAS)
     @action(detail=False, methods=["post"], url_path="ajustes")
     def ajustar(self, request):
         return self._registrar_movimiento(
@@ -208,7 +239,12 @@ class MovimientoViewSet(viewsets.ViewSet):
     serializer_class = MovimientoSerializer
 
     @extend_schema(
-        parameters=[OpenApiParameter("stock_id", OpenApiTypes.UUID, required=True)]
+        parameters=[OpenApiParameter("stock_id", OpenApiTypes.UUID, required=True)],
+        responses={
+            200: MovimientoSerializer(many=True),
+            **REQUIERE_ROL,
+            **ENTRADA_INVALIDA,
+        },
     )
     def list(self, request):
         stock_id = request.query_params.get("stock_id")

@@ -87,6 +87,7 @@ pipeline {
                           -Dsonar.host.url="$SONAR_HOST_URL" \
                           -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
                           -Dsonar.projectName="$SONAR_PROJECT_KEY" \
+                          -Dsonar.scm.revision="$(cat build/reports/git-sha.txt)" \
                           -Dsonar.python.coverage.reportPaths=build/reports/coverage.xml \
                           -Dsonar.scanner.metadataFilePath="$PWD/build/reports/sonar-task.txt" \
                           -Dsonar.qualitygate.wait=true \
@@ -125,7 +126,7 @@ pipeline {
                         port=${endpoint##*:}
                         test "$port" -gt 0
                         base_url="http://127.0.0.1:$port"
-                        root=$(curl --retry 15 --retry-delay 2 --retry-connrefused --fail --silent --show-error \
+                        root=$(curl --retry 15 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
                             -o /dev/null -w '%{http_code}' "$base_url/")
                         js=$(curl --fail --silent --show-error \
                             -o /dev/null -w '%{http_code}' "$base_url/static/zuren/assets/app.js")

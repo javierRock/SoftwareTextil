@@ -19,7 +19,12 @@ from apps.compartido.presentation.permissions import (
     EsCliente,
     EsPersonalInventario,
 )
-from apps.compartido.presentation.schema import ID_UUID
+from apps.compartido.presentation.schema import (
+    ID_UUID,
+    REQUIERE_ROL,
+    VENTAS_INVALIDA,
+    VENTAS_OBJETO,
+)
 from apps.ventas.pedidos.domain.errors import PedidoNoPerteneceAClienteError
 from apps.ventas.pedidos.infrastructure.factories import (
     construir_consulta_pedidos,
@@ -34,10 +39,26 @@ from apps.ventas.presentation.errores import respuesta_entrada_invalida
 
 
 @extend_schema_view(
-    list=extend_schema(parameters=[OpenApiParameter("cliente_id", OpenApiTypes.UUID)]),
-    retrieve=extend_schema(parameters=[ID_UUID]),
-    create=extend_schema(request=CrearPedidoSerializer),
-    cancelar=extend_schema(parameters=[ID_UUID], request=None),
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "cliente_id", OpenApiTypes.UUID, description="Filtro para personal."
+            )
+        ],
+        responses={200: PedidoSerializer(many=True), **REQUIERE_ROL},
+    ),
+    retrieve=extend_schema(
+        parameters=[ID_UUID], responses={200: PedidoSerializer, **VENTAS_OBJETO}
+    ),
+    create=extend_schema(
+        request=CrearPedidoSerializer,
+        responses={201: PedidoSerializer, **VENTAS_OBJETO, **VENTAS_INVALIDA},
+    ),
+    cancelar=extend_schema(
+        parameters=[ID_UUID],
+        request=None,
+        responses={200: PedidoSerializer, **VENTAS_OBJETO, **VENTAS_INVALIDA},
+    ),
 )
 class PedidoViewSet(viewsets.ViewSet):
     serializer_class = PedidoSerializer

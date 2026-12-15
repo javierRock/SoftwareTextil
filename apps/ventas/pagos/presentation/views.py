@@ -11,7 +11,13 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.compartido.presentation.permissions import EsAdministrador, EsCliente
-from apps.compartido.presentation.schema import ID_UUID
+from apps.compartido.presentation.schema import (
+    ID_UUID,
+    REQUIERE_ROL,
+    VENTAS_CONFLICTO,
+    VENTAS_INVALIDA,
+    VENTAS_OBJETO,
+)
 from apps.ventas.pagos.application.services import ServicioPagos
 from apps.ventas.pagos.domain.excepciones import (
     ErrorPago,
@@ -36,6 +42,7 @@ from apps.ventas.pagos.presentation.serializers import (
 ERRORES_NO_ENCONTRADOS = (PagoNoEncontrado, PedidoNoEncontrado)
 ERRORES_PROHIBIDOS = (PedidoNoPerteneceCliente,)
 ERRORES_CONFLICTO = (PagoYaProcesado, PagoPedidoDuplicado, PedidoNoAdmitePago)
+_CAMBIO_PAGO = {**VENTAS_OBJETO, **VENTAS_INVALIDA, **VENTAS_CONFLICTO}
 
 
 def _crear_servicio() -> ServicioPagos:
@@ -81,12 +88,26 @@ def _ejecutar_caso_uso(
 @extend_schema_view(
     list=extend_schema(
         parameters=[FiltroPagosSerializer],
-        responses={200: PaginaPagosSerializer},
+        responses={200: PaginaPagosSerializer, **REQUIERE_ROL, **VENTAS_INVALIDA},
     ),
-    retrieve=extend_schema(parameters=[ID_UUID]),
-    create=extend_schema(request=CrearPagoSerializer),
-    aprobar=extend_schema(parameters=[ID_UUID], request=None),
-    rechazar=extend_schema(parameters=[ID_UUID], request=None),
+    retrieve=extend_schema(
+        parameters=[ID_UUID],
+        responses={200: PagoSerializer, **VENTAS_OBJETO, **VENTAS_INVALIDA},
+    ),
+    create=extend_schema(
+        request=CrearPagoSerializer,
+        responses={201: PagoSerializer, **_CAMBIO_PAGO},
+    ),
+    aprobar=extend_schema(
+        parameters=[ID_UUID],
+        request=None,
+        responses={200: PagoSerializer, **_CAMBIO_PAGO},
+    ),
+    rechazar=extend_schema(
+        parameters=[ID_UUID],
+        request=None,
+        responses={200: PagoSerializer, **_CAMBIO_PAGO},
+    ),
 )
 class PagoViewSet(viewsets.ViewSet):
     """Expone pagos con autorizacion por rol y reglas en la aplicacion."""

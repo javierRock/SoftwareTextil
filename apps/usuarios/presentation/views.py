@@ -3,7 +3,7 @@
 from typing import ClassVar
 
 from django.core.exceptions import ValidationError
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -11,6 +11,16 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.compartido.presentation.permissions import EsAdministrador
+from apps.compartido.presentation.schema import (
+    AUTENTICACION,
+    CONFLICTO,
+    ENTRADA_INVALIDA,
+    ERROR_USUARIO,
+    ERRORES_CAMPOS,
+    MENSAJE_ERROR,
+    NO_ENCONTRADO,
+    REQUIERE_ROL,
+)
 from apps.usuarios.application.services import (
     ServicioAutenticacion,
     ServicioGestionUsuarios,
@@ -45,6 +55,13 @@ from apps.usuarios.presentation.serializers import (
     UsuarioSerializer,
 )
 
+_ENTRADA_USUARIOS = {
+    400: OpenApiResponse(
+        {"oneOf": [ERROR_USUARIO, ERRORES_CAMPOS]},
+        "Datos inválidos o regla de negocio incumplida.",
+    )
+}
+
 
 def _servicio_auth() -> ServicioAutenticacion:
     return ServicioAutenticacion(
@@ -71,7 +88,15 @@ class LoginView(APIView):
     permission_classes: ClassVar[list[object]] = [AllowAny]
     authentication_classes = ()
 
-    @extend_schema(request=LoginSerializer, responses=LoginRespuestaSerializer)
+    @extend_schema(
+        request=LoginSerializer,
+        responses={
+            200: LoginRespuestaSerializer,
+            **ENTRADA_INVALIDA,
+            401: OpenApiResponse(MENSAJE_ERROR, "Credenciales inválidas."),
+            403: OpenApiResponse(MENSAJE_ERROR, "Inicio de sesión no permitido."),
+        },
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -92,7 +117,10 @@ class RefreshView(APIView):
     permission_classes: ClassVar[list[object]] = [AllowAny]
     authentication_classes = ()
 
-    @extend_schema(request=RefreshSerializer, responses=AccessSerializer)
+    @extend_schema(
+        request=RefreshSerializer,
+        responses={200: AccessSerializer, **ENTRADA_INVALIDA, **AUTENTICACION},
+    )
     def post(self, request):
         serializer = RefreshSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -108,7 +136,13 @@ class RegistroView(APIView):
     permission_classes: ClassVar[list[object]] = [AllowAny]
 
     @extend_schema(
-        request=RegistroSerializer, responses={201: RegistroRespuestaSerializer}
+        request=RegistroSerializer,
+        responses={
+            201: RegistroRespuestaSerializer,
+            **_ENTRADA_USUARIOS,
+            **AUTENTICACION,
+            **CONFLICTO,
+        },
     )
     def post(self, request):
         serializer = RegistroSerializer(data=request.data)
@@ -136,7 +170,7 @@ class RegistroView(APIView):
 class LogoutView(APIView):
     permission_classes: ClassVar[list[object]] = [IsAuthenticated]
 
-    @extend_schema(request=None, responses=MensajeSerializer)
+    @extend_schema(request=None, responses={200: MensajeSerializer, **AUTENTICACION})
     def post(self, request):
         _servicio_auth().logout(_token_actual(request))
         return Response({"mensaje": "Sesion cerrada"}, status=status.HTTP_200_OK)
@@ -145,12 +179,20 @@ class LogoutView(APIView):
 class PerfilView(APIView):
     permission_classes: ClassVar[list[object]] = [IsAuthenticated]
 
-    @extend_schema(responses=UsuarioSerializer)
+    @extend_schema(responses={200: UsuarioSerializer, **AUTENTICACION})
     def get(self, request):
         usuario = UsuarioModel.objects.select_related("rol").get(id=request.user.id)
         return Response(UsuarioSerializer(usuario).data)
 
-    @extend_schema(request=PerfilSerializer, responses=UsuarioSerializer)
+    @extend_schema(
+        request=PerfilSerializer,
+        responses={
+            200: UsuarioSerializer,
+            **_ENTRADA_USUARIOS,
+            **AUTENTICACION,
+            **CONFLICTO,
+        },
+    )
     def patch(self, request):
         serializer = PerfilSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -170,7 +212,10 @@ class PerfilView(APIView):
 class CambiarPasswordView(APIView):
     permission_classes: ClassVar[list[object]] = [IsAuthenticated]
 
-    @extend_schema(request=CambiarPasswordSerializer, responses=MensajeSerializer)
+    @extend_schema(
+        request=CambiarPasswordSerializer,
+        responses={200: MensajeSerializer, **_ENTRADA_USUARIOS, **AUTENTICACION},
+    )
     def post(self, request):
         serializer = CambiarPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -193,7 +238,7 @@ class CambiarPasswordView(APIView):
 class CerrarOtrasSesionesView(APIView):
     permission_classes: ClassVar[list[object]] = [IsAuthenticated]
 
-    @extend_schema(request=None, responses=MensajeSerializer)
+    @extend_schema(request=None, responses={200: MensajeSerializer, **AUTENTICACION})
     def post(self, request):
         _servicio_auth().cerrar_otras_sesiones(
             request.user.id,
@@ -202,12 +247,26 @@ class CerrarOtrasSesionesView(APIView):
         return Response({"mensaje": "Las otras sesiones fueron cerradas"})
 
 
+@extend_schema_view(
+    list=extend_schema(responses={200: UsuarioSerializer(many=True), **REQUIERE_ROL}),
+    retrieve=extend_schema(
+        responses={200: UsuarioSerializer, **REQUIERE_ROL, **NO_ENCONTRADO}
+    ),
+)
 class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = UsuarioModel.objects.select_related("rol").order_by("nombre")
     serializer_class = UsuarioSerializer
     permission_classes: ClassVar[list[object]] = [EsAdministrador]
 
-    @extend_schema(request=CrearUsuarioSerializer, responses={201: UsuarioSerializer})
+    @extend_schema(
+        request=CrearUsuarioSerializer,
+        responses={
+            201: UsuarioSerializer,
+            **_ENTRADA_USUARIOS,
+            **REQUIERE_ROL,
+            **CONFLICTO,
+        },
+    )
     def create(self, request, *args, **kwargs):
         serializer = CrearUsuarioSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -223,7 +282,15 @@ class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
         model = UsuarioModel.objects.select_related("rol").get(id=usuario.id)
         return Response(UsuarioSerializer(model).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=None, responses=MensajeSerializer)
+    @extend_schema(
+        request=None,
+        responses={
+            200: MensajeSerializer,
+            **REQUIERE_ROL,
+            **NO_ENCONTRADO,
+            **CONFLICTO,
+        },
+    )
     @action(detail=True, methods=["post"])
     def desactivar(self, request, pk=None):
         if str(request.user.id) == str(pk):
@@ -238,7 +305,10 @@ class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
             return _respuesta_error(exc, status.HTTP_404_NOT_FOUND)
         return Response({"mensaje": "Usuario desactivado"})
 
-    @extend_schema(request=None, responses=MensajeSerializer)
+    @extend_schema(
+        request=None,
+        responses={200: MensajeSerializer, **REQUIERE_ROL, **NO_ENCONTRADO},
+    )
     @action(detail=True, methods=["post"])
     def activar(self, request, pk=None):
         try:
@@ -248,12 +318,26 @@ class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({"mensaje": "Usuario activado"})
 
 
+@extend_schema_view(
+    list=extend_schema(responses={200: RolSerializer(many=True), **REQUIERE_ROL}),
+    retrieve=extend_schema(
+        responses={200: RolSerializer, **REQUIERE_ROL, **NO_ENCONTRADO}
+    ),
+)
 class RolViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = RolModel.objects.order_by("nombre")
     serializer_class = RolSerializer
     permission_classes: ClassVar[list[object]] = [EsAdministrador]
 
-    @extend_schema(request=CrearRolSerializer, responses={201: RolSerializer})
+    @extend_schema(
+        request=CrearRolSerializer,
+        responses={
+            201: RolSerializer,
+            **_ENTRADA_USUARIOS,
+            **REQUIERE_ROL,
+            **CONFLICTO,
+        },
+    )
     def create(self, request, *args, **kwargs):
         serializer = CrearRolSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
