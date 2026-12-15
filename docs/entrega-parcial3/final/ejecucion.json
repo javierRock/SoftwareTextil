@@ -1,0 +1,227 @@
+{
+  "jenkins": "http://localhost:8080/job/sotfwareTextil/11/",
+  "numero": 11,
+  "estado": "SUCCESS",
+  "inicio": "2026-12-14T21:50:11.434000-05:00",
+  "duracion_segundos": 172.76,
+  "sha": "f7b910024acf4889efcf3b6a04104b42bfc09b26",
+  "rama_scm": "refs/remotes/origin/feature/parcial3-entrega",
+  "causas": [
+    "SCMTrigger$SCMTriggerCause"
+  ],
+  "parametros": {
+    "RUN_SONAR": true,
+    "SONAR_PROJECT_KEY": "softwaretextil-jenkins-validation",
+    "SONAR_HOST_URL": "http://127.0.0.1:9000"
+  },
+  "etapas_ejecutadas": [
+    "Checkout",
+    "Tool Check",
+    "PostgreSQL de pruebas",
+    "Construcción",
+    "Pruebas automatizadas",
+    "SonarQube y Quality Gate",
+    "Distribución verificable",
+    "Docker Build",
+    "Docker Deploy",
+    "API Tests (Postman)",
+    "Functional Tests (Selenium)",
+    "Performance (JMeter)",
+    "Security (OWASP ZAP)",
+    "Declarative: Post Actions"
+  ],
+  "etapas_omitidas": [],
+  "docker": [
+    "Imagen: softwaretextil:11",
+    "URL: http://127.0.0.1:32783",
+    "GET /: 200",
+    "GET /static/zuren/assets/app.js: 200"
+  ],
+  "junit": {
+    "junit.xml": {
+      "casos": 449,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-catalogo-junit.xml": {
+      "casos": 21,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-despachos-junit.xml": {
+      "casos": 48,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-inventario-junit.xml": {
+      "casos": 18,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-pagos-junit.xml": {
+      "casos": 15,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-pedidos-junit.xml": {
+      "casos": 24,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "newman-usuarios-junit.xml": {
+      "casos": 27,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "node-junit.xml": {
+      "casos": 6,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0
+    },
+    "selenium-junit.xml": {
+      "casos": 4,
+      "fallos": 0,
+      "errores": 0,
+      "omitidos": 0,
+      "nombres": [
+        "test_admin_ingresa_al_panel",
+        "test_catalogo_muestra_una_prenda_demo",
+        "test_registra_un_ingreso_y_lo_muestra_en_el_historial",
+        "test_muestra_una_alerta_de_stock_bajo"
+      ]
+    }
+  },
+  "cobertura_pytest_porcentaje": 85.94,
+  "newman": {
+    "requests": {
+      "ejecutadas": 51,
+      "fallidas": 0
+    },
+    "assertions": {
+      "ejecutadas": 153,
+      "fallidas": 0
+    }
+  },
+  "sonarqube": {
+    "tarea": "ea64b76a-a6ff-4c88-9c39-567b3c3f2049",
+    "analisis": "79237a78-6379-47c0-98f2-08ef209b9ba1",
+    "projectStatus": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "85.3"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ],
+      "ignoredConditions": false,
+      "period": {
+        "mode": "PREVIOUS_VERSION",
+        "date": "2026-11-23T11:40:59-0500"
+      },
+      "caycStatus": "compliant"
+    }
+  },
+  "jmeter": {
+    "Prendas": {
+      "sampleCount": 20,
+      "errorCount": 0,
+      "meanResTime": 15.15,
+      "pct1ResTime": 16.0,
+      "minResTime": 14.0,
+      "maxResTime": 17.0,
+      "throughput": 2.1362956633198036
+    },
+    "Total": {
+      "sampleCount": 60,
+      "errorCount": 0,
+      "meanResTime": 75.05,
+      "pct1ResTime": 199.0,
+      "minResTime": 9.0,
+      "maxResTime": 256.0,
+      "throughput": 6.2137531068765535
+    },
+    "Login": {
+      "sampleCount": 20,
+      "errorCount": 0,
+      "meanResTime": 199.7,
+      "pct1ResTime": 207.8,
+      "minResTime": 191.0,
+      "maxResTime": 256.0,
+      "throughput": 2.0768431983385254
+    },
+    "Stock": {
+      "sampleCount": 20,
+      "errorCount": 0,
+      "meanResTime": 10.299999999999999,
+      "pct1ResTime": 11.0,
+      "minResTime": 9.0,
+      "maxResTime": 11.0,
+      "throughput": 2.1374372127818746
+    }
+  },
+  "zap": {
+    "version": "2.17.1",
+    "alertas": [
+      {
+        "pluginid": "90004",
+        "name": "Cross-Origin-Embedder-Policy Header Missing or Invalid",
+        "riskcode": "1",
+        "confidence": "2",
+        "count": "1"
+      },
+      {
+        "pluginid": "10109",
+        "name": "Modern Web Application",
+        "riskcode": "0",
+        "confidence": "2",
+        "count": "1"
+      },
+      {
+        "pluginid": "10049",
+        "name": "Storable and Cacheable Content",
+        "riskcode": "0",
+        "confidence": "2",
+        "count": "5"
+      }
+    ]
+  },
+  "paquete": {
+    "archivo": "software-textil-1.0.0.zip",
+    "sha256": "7d9ddc62400c5654094b887d2a0e3746a74952e78fc8681c1f31520debc918c3",
+    "bytes": 4047324,
+    "version": "1.0.0",
+    "git": "limpio",
+    "herramientas": {
+      "make": "GNU Make 4.4.1",
+      "node": "v26.15.0",
+      "npm": "12.2.3",
+      "python": "3.11.15",
+      "uv": "uv 0.13.15 (4beab0863 2026-12-12 x86_64-unknown-linux-gnu)"
+    }
+  }
+}

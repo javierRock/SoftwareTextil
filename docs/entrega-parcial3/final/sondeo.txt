@@ -1,0 +1,12 @@
+Started on 14 dic. 2026, 9:50:00 p. m.
+Using strategy: Default
+[poll] Last Built Revision: Revision 3de13a498ee54bf648fd49cca0d7974f075b1735 (refs/remotes/origin/feature/parcial3-entrega)
+The recommended git tool is: git
+No credentials specified
+ > git --version # timeout=10
+ > git --version # 'git version 2.56.1'
+ > git ls-remote -h -- https://github.com/javierRock/SoftwareTextil.git # timeout=10
+Found 22 remote heads on https://github.com/javierRock/SoftwareTextil.git
+[poll] Latest remote head revision on refs/heads/feature/parcial3-entrega is: f7b910024acf4889efcf3b6a04104b42bfc09b26
+Done. Took 2.2 Seg
+Changes found

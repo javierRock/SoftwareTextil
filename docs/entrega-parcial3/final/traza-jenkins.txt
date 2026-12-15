@@ -1,0 +1,25 @@
+Obtained Jenkinsfile from git https://github.com/javierRock/SoftwareTextil.git
+[Pipeline] { (Checkout)
+Checking out Revision f7b910024acf4889efcf3b6a04104b42bfc09b26 (refs/remotes/origin/feature/parcial3-entrega)
+[Pipeline] { (Tool Check)
+[Pipeline] { (PostgreSQL de pruebas)
+[Pipeline] { (Construcción)
+[Pipeline] { (Pruebas automatizadas)
+All checks passed!
+No changes detected
+Required test coverage of 85.0% reached. Total coverage: 85.94%
+[Pipeline] { (SonarQube y Quality Gate)
+21:51:00.756 INFO  QUALITY GATE STATUS: PASSED - View details on http://127.0.0.1:9000/dashboard?id=softwaretextil-jenkins-validation
+[Pipeline] { (Distribución verificable)
+ZIP: dist/software-textil-1.0.0.zip
+SHA-256: dist/software-textil-1.0.0.zip.sha256
+[Pipeline] { (Docker Build)
+[Pipeline] { (Docker Deploy)
+[Pipeline] { (API Tests (Postman))
+[Pipeline] { (Functional Tests (Selenium))
+[Pipeline] { (Performance (JMeter))
+60 muestras aprobadas (HTTP 200 y < 2000 ms).
+[Pipeline] { (Security (OWASP ZAP))
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 3	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 65
+[Pipeline] { (Declarative: Post Actions)
+Finished: SUCCESS

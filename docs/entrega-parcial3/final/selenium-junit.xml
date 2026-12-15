@@ -1,0 +1,8 @@
+<testsuites>
+  <testsuite name="pytest" tests="4" errors="0" failures="0" skipped="0" time="15.149">
+    <testcase classname="tests.funcionales.test_spa" name="test_admin_ingresa_al_panel" time="3.050" />
+    <testcase classname="tests.funcionales.test_spa" name="test_catalogo_muestra_una_prenda_demo" time="3.351" />
+    <testcase classname="tests.funcionales.test_spa" name="test_registra_un_ingreso_y_lo_muestra_en_el_historial" time="5.069" />
+    <testcase classname="tests.funcionales.test_spa" name="test_muestra_una_alerta_de_stock_bajo" time="3.335" />
+  </testsuite>
+</testsuites>
