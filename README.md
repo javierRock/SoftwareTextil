@@ -1173,15 +1173,6 @@ después de instalar las dependencias; `make check` verifica que coincida.
 <a id="cicd"></a>
 ## 15. Integración y entrega continua
 
-El [job local `sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) usa
-**Pipeline script from SCM**, ruta [`Jenkinsfile`](Jenkinsfile) y rama
-`*/feature/parcial3-entrega`. Los parámetros de evaluación son
-`RUN_SONAR=true`, `SONAR_HOST_URL=http://127.0.0.1:9000` y
-`SONAR_PROJECT_KEY=softwaretextil-jenkins-validation`. El agente usa el Secret
-text `sonarqube-softwaretextil`; la instancia alternativa de `compose.sonar.yml`
-publica el puerto 9007. Consulta el [registro público de ejecución](docs/entrega-parcial3/README.md)
-y la [guía de Jenkins](docs/refactoring/pipeline-jenkins.md).
-
 ### Capturas de Jenkins
 
 El [build #12](http://localhost:8080/job/sotfwareTextil/12/) revalidó
@@ -1234,7 +1225,7 @@ mocks verifican que no se guarde stock ni movimiento; otro caso comprueba que
 una salida válida guarda ambos dentro de `transaction.atomic`.
 
 <a id="evaluacion"></a>
-## 16. Matriz de evaluación
+## 16. Estados de Ejecucion
 
 Los estados de ejecución y las métricas del SHA validado constan en el
 [registro público](docs/entrega-parcial3/README.md), junto con los reportes.
@@ -1253,10 +1244,3 @@ Los estados de ejecución y las métricas del SHA validado constan en el
 | 10. Gestión de cambios | Project, issues con responsables y listas de control; seguimiento Sonar → Project | [Trazabilidad](docs/entrega-parcial3/README.md#gestión-de-cambios) | Confirmar recepción de notificación por el equipo |
 | 11. Entrega | Imagen por build, despliegue Compose, verificación HTTP y notas | [Artefactos](docs/entrega-parcial3/README.md#artefactos) · [Notas v1.0.0](docs/entrega-parcial3/v1.0.0.md) | Fusión y publicación tras aprobación |
 
-<a id="demostracion"></a>
-## 17. Orden de demostración
-
-1. **Proyecto y arquitectura:** propósito, actores, agregados y recorrido React → DRF → servicio → repositorio → PostgreSQL.
-2. **GitHub Project:** mostrar #81, #82 y #87; seguir el vínculo al commit, PR #234 y la preparación de v1.0.0.
-3. **Aplicación web:** abrir la SPA de demostración, iniciar sesión, abrir catálogo, registrar un ingreso y consultar stock bajo. Abrir Swagger.
-4. **Jenkins y resultados:** mostrar causa, rama y SHA; recorrer el Gate, JUnit, ZIP/checksum, Docker, JMeter y ZAP. En un equipo externo abrir el registro público del repositorio.
