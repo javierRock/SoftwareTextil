@@ -10,6 +10,7 @@ htmlcov/
 venv/
 env/
 .env
+.env.demo-*
 .idea/
 .vscode/
 dist/
