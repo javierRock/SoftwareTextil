@@ -1190,6 +1190,9 @@ desde `feature/parcial3-entrega`, en el commit
 
 [![Jenkins #17: checkout, 11 etapas del pipeline sin Docker y acciones finales en verde](docs/entrega-parcial3/capturas/jenkins-17-etapas.png)](docs/entrega-parcial3/capturas/jenkins-17-etapas.png)
 
+La captura muestra el flujo del build #17. En el flujo actual, **Desplegar demo**
+también archiva el ZIP y su checksum, sin una etapa adicional.
+
 | Control | Resultado del build #17 |
 | --- | --- |
 | Pruebas | **614 resultados aprobados**, 0 fallidos y 0 omitidos: 451 de pytest, 6 de Node, 4 de Selenium y 153 aserciones de Newman. |
@@ -1218,8 +1221,7 @@ se conservan como evidencia del flujo anterior.
 | 7 | Pruebas funcionales (Selenium) | Chromium y `selenium-junit.xml` | Recorre login, catálogo, registro de ingreso y alerta de stock bajo. | Se detiene y publica JUnit. |
 | 8 | Pruebas de API (Postman/Newman) | Seis colecciones y sus JUnit | Comprueba códigos HTTP, tiempos y reglas de negocio. | Termina las colecciones y falla si alguna no aprueba. |
 | 9 | Seguridad (OWASP ZAP) | [Plan pasivo](tests/security/zap.yaml) y reportes HTML/JSON | Revisa la aplicación temporal con reglas pasivas. | Se detiene si hay una alerta alta o falla la revisión. |
-| 10 | Desplegar demo | Gunicorn, `systemd` y `demo-deploy.txt` | Publica el ZIP en el servicio local, con su propia base. Verifica la SPA, sus estáticos y Swagger por HTTP. | Se detiene antes de publicar el artefacto. |
-| 11 | Publicar entrega en Jenkins | ZIP y `.sha256` con huella digital | Archiva los archivos en **Artifacts** del build. | Falla la publicación; la demo sigue activa. |
+| 10 | Desplegar demo | Gunicorn, `systemd`, `demo-deploy.txt`, ZIP y `.sha256` | Despliega con su propia base y verifica la SPA, sus estáticos y Swagger por HTTP. Tras la verificación, archiva el ZIP y su checksum en **Artifacts**. | Si falla la verificación, no archiva la entrega. |
 
 **Post Actions** publica los resultados en **Tests**, archiva `build/reports/`
 y detiene el entorno temporal incluso si falla una etapa. La demo conserva

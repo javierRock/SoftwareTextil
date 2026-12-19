@@ -2,7 +2,7 @@
 
 El [Jenkinsfile](../../Jenkinsfile) construye un ZIP, lo prueba en una instancia
 temporal y despliega la versión aprobada como demo persistente en el agente.
-El [README](../../README.md#cicd) explica las 11 etapas y sus reportes.
+El [README](../../README.md#cicd) explica las etapas y sus reportes.
 
 ## Configuración del job
 
