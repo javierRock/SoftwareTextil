@@ -1,0 +1,37 @@
+env:
+  contexts:
+    - name: SoftwareTextil local
+      urls:
+        - "${BASE_URL}"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: SoftwareTextil local
+      maxDuration: 1
+      processForm: false
+      postForm: false
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: zap
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: zap
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnExitValue: 0

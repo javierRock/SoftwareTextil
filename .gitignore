@@ -10,7 +10,25 @@ htmlcov/
 venv/
 env/
 .env
+.env.demo-*
+/.local/
 .idea/
 .vscode/
 dist/
 build/
+db.sqlite3
+*.log
+.DS_Store
+
+# Dependencias del frontend React (frontend/inventario)
+node_modules/
+dist/
+.vite/
+media/
+
+.opencode/
+.sisyphus/
+.scannerwork/
+
+# Entrega local de Lizzy
+/lab05-lizzy/

@@ -1,814 +1,260 @@
 # SoftwareTextil
 
-Sistema de gestión de inventario textil desarrollado con **Domain-Driven Design (DDD)** y arquitectura en capas.
+SoftwareTextil es un sistema web para una tienda de ropa. Permite publicar prendas, controlar cuántas unidades hay en el almacén y seguir una compra desde el carrito hasta el despacho. Es un proyecto académico de **Ingeniería de Software II (2026-B)**.
 
----
+## Inicio rápido
 
-## Integrantes
-
-| Integrante | 
-| --- |
-| Condori Pallardel, Emilio |
-| Gutierrez Castilla, Carlos Enrique |
-| Huayhua Perez, Lizzy Arlette |
-| Peñalva Humire, Javier Alonzo |
-| Quispe Suarez, Angelo Josué |
-
----
-
-## Descripción
-
-SoftwareTextil ayuda al encargado de inventario a controlar el movimiento diario de prendas en almacén. El sistema registra productos textiles, controla cantidades disponibles, guarda ingresos y salidas, prepara despachos, genera alertas de stock bajo y entrega reportes para tomar decisiones rápidas.
-
-El proyecto toma como referencia [DDDSample Core](https://github.com/citerus/dddsample-core): separa el dominio de la tecnología, define agregados claros, trabaja con repositorios por agregado y documenta las relaciones del modelo antes de implementar la lógica completa.
-
----
-
-## Enfoque DDD
-
-El equipo mantiene las reglas del negocio dentro del dominio. Flask atiende las rutas web, SQLAlchemy resuelve la persistencia y la capa de aplicación coordina los casos de uso.
-
-| Concepto DDD | Aplicación en SoftwareTextil |
-| --- | --- |
-| Lenguaje ubicuo | Términos del negocio: prenda, stock, ingreso, salida, ajuste, despacho |
-| Agregado | Raíces que protegen reglas: `Prenda`, `StockPrenda`, `MovimientoInventario`, `Despacho`, `Usuario` |
-| Objeto de valor | Valores inmutables: `Cantidad`, `Dinero`, `Talla`, `Color`, `CodigoPrenda` |
-| Repositorio | Contratos de persistencia por agregado: `RepositorioStockPrenda`, `RepositorioDespacho` |
-| Servicio de dominio | Reglas transversales: `PoliticaStock` para evaluación de stock bajo |
-| Evento de dominio | Eventos publicados: `StockIngresado`, `StockDescontado`, `DespachoConfirmado` |
-| Fábrica | Construcción de agregados complejos: `FabricaDespacho` |
-
----
-
-## Lenguaje Ubicuo
-
-| Término | Definición |
-| --- | --- |
-| Prenda | Producto textil terminado (polo, pantalón, uniforme), listo para venta |
-| Categoría | Agrupación comercial: uniformes, ropa casual, ropa deportiva |
-| Stock | Cantidad disponible de una prenda en almacén |
-| Nivel mínimo | Umbral que dispara una alerta de reposición |
-| Ingreso | Entrada de prendas por producción, compra o devolución |
-| Salida | Egreso de prendas por venta, despacho, merma o ajuste |
-| Ajuste | Corrección manual por conteo físico o deterioro |
-| Movimiento | Registro inmutable de ingreso, salida o ajuste |
-| Despacho | Preparación y envío de prendas a un cliente |
-| Guía de remisión | Documento que acompaña el despacho físico (requerido por SUNAT) |
-| Alerta de stock bajo | Notificación cuando `stockActual < nivelMinimo` |
-
----
-
-## Modelo de Dominio
-
-El modelo de dominio fue diseñado como un diagrama de clases UML siguiendo las prácticas de DDD: entidades, objetos de valor, agregados, servicios de dominio y sus relaciones.
-
-### Gestión de Inventario y Logística
-
-El modelo principal organiza el dominio textil alrededor de inventario, movimientos, despachos y facturación electrónica.
-
-![Modelo de dominio de inventario y logística](assets/lab05/figura-02-modelo-inventario-logistica.png)
-
-### Diagrama de Clases del Dominio
-
-`StockPrenda` es el agregado central. `Prenda` describe el producto textil, `MovimientoInventario` registra cada cambio de cantidad y `Despacho` agrupa las salidas físicas.
-
-```mermaid
-classDiagram
-    direction LR
-
-    class Prenda {
-        <<AggregateRoot>>
-        +str id
-        +CodigoPrenda codigo
-        +str nombre
-        +str descripcion
-        +Talla talla
-        +Color color
-        +Dinero precio
-        +bool activa
-        +activar()
-        +desactivar()
-        +cambiar_precio(precio)
-    }
-
-    class Categoria {
-        +str id
-        +str nombre
-        +str descripcion
-    }
-
-    class StockPrenda {
-        <<AggregateRoot>>
-        +str id
-        +str prenda_id
-        +Cantidad cantidad_actual
-        +Cantidad nivel_minimo
-        +registrar_ingreso(cantidad, motivo)
-        +registrar_salida(cantidad, motivo)
-        +ajustar(cantidad, motivo)
-        +esta_bajo_minimo()
-    }
-
-    class MovimientoInventario {
-        <<AggregateRoot>>
-        +str id
-        +str stock_id
-        +TipoMovimiento tipo
-        +Cantidad cantidad
-        +datetime fecha
-        +str motivo
-        +str usuario_id
-    }
-
-    class Despacho {
-        <<AggregateRoot>>
-        +str id
-        +datetime fecha
-        +EstadoDespacho estado
-        +preparar()
-        +confirmar()
-        +cancelar()
-        +agregar_salida(movimiento)
-    }
-
-    class GuiaRemision {
-        +str numero
-        +datetime fecha_emision
-        +str punto_partida
-        +str punto_llegada
-    }
-
-    class Usuario {
-        <<AggregateRoot>>
-        +str id
-        +str nombre
-        +str correo
-        +bool activo
-    }
-
-    class Rol {
-        +str id
-        +str nombre
-    }
-
-    class Cantidad {
-        <<ValueObject>>
-        +int valor
-        +str unidad
-    }
-
-    class Dinero {
-        <<ValueObject>>
-        +Decimal monto
-        +str moneda
-    }
-
-    class TipoMovimiento {
-        <<Enumeration>>
-        INGRESO
-        SALIDA
-        AJUSTE
-    }
-
-    class EstadoDespacho {
-        <<Enumeration>>
-        PENDIENTE
-        PREPARADO
-        CONFIRMADO
-        CANCELADO
-    }
-
-    class AlertaStockBajo {
-        +str id
-        +str stock_id
-        +datetime fecha
-        +bool atendida
-    }
-
-    class PoliticaStock {
-        <<DomainService>>
-        +validar_salida(stock, cantidad)
-        +evaluar_stock_bajo(stock)
-    }
-
-    class FabricaDespacho {
-        <<Factory>>
-        +crear(cliente, movimientos)
-    }
-
-    Categoria "1" --> "*" Prenda : agrupa
-    Prenda "1" --> "1" StockPrenda : controla
-    StockPrenda --> Cantidad : cantidad actual
-    StockPrenda "1" --> "*" MovimientoInventario : registra
-    MovimientoInventario --> TipoMovimiento : clasifica
-    StockPrenda "1" --> "*" AlertaStockBajo : genera
-    Despacho "1" --> "*" MovimientoInventario : agrupa salidas
-    Despacho --> EstadoDespacho : estado
-    Despacho "1" --> "0..1" GuiaRemision : emite
-    Usuario "1" --> "*" MovimientoInventario : registra
-    Usuario "*" --> "1" Rol : tiene
-    PoliticaStock ..> StockPrenda : valida
-    FabricaDespacho ..> Despacho : construye
-```
-
-### Relaciones de Entidades
-
-```mermaid
-erDiagram
-    CATEGORIA ||--o{ PRENDA : agrupa
-    PRENDA ||--|| STOCK_PRENDA : controla
-    STOCK_PRENDA ||--o{ MOVIMIENTO_INVENTARIO : registra
-    STOCK_PRENDA ||--o{ ALERTA_STOCK_BAJO : genera
-    DESPACHO ||--o{ MOVIMIENTO_INVENTARIO : agrupa
-    DESPACHO ||--o| GUIA_REMISION : emite
-    USUARIO ||--o{ MOVIMIENTO_INVENTARIO : registra
-    ROL ||--o{ USUARIO : asigna
-
-    CATEGORIA {
-        string id
-        string nombre
-        string descripcion
-    }
-
-    PRENDA {
-        string id
-        string categoria_id
-        string codigo
-        string nombre
-        string talla
-        string color
-        decimal precio
-        boolean activa
-    }
-
-    STOCK_PRENDA {
-        string id
-        string prenda_id
-        int cantidad_actual
-        int nivel_minimo
-        string unidad
-    }
-
-    MOVIMIENTO_INVENTARIO {
-        string id
-        string stock_id
-        string despacho_id
-        string usuario_id
-        string tipo
-        int cantidad
-        datetime fecha
-        string motivo
-    }
-
-    DESPACHO {
-        string id
-        datetime fecha
-        string estado
-        string cliente
-    }
-
-    GUIA_REMISION {
-        string numero
-        string despacho_id
-        datetime fecha_emision
-    }
-
-    ALERTA_STOCK_BAJO {
-        string id
-        string stock_id
-        datetime fecha
-        boolean atendida
-    }
-
-    USUARIO {
-        string id
-        string rol_id
-        string nombre
-        string correo
-        boolean activo
-    }
-
-    ROL {
-        string id
-        string nombre
-    }
-```
-
----
-
-## Bounded Contexts y Módulos
-
-El dominio se divide en contextos delimitados con responsabilidades claramente definidas.
-
-### Autenticacion y Catalogo
-
-Entidades y servicios de autenticación, credenciales, sesiones, catálogo, prendas y categorías.
-
-![Modulos de autenticacion y catalogo](assets/lab05/figura-04-modulos-autenticacion-catalogo.png)
-
-### Usuarios e Inventario
-
-Módulos para usuarios, roles, permisos, inventario, stock, movimientos y alertas.
-
-![Modulos de usuarios e inventario](assets/lab05/figura-05-modulos-usuarios-inventario.png)
-
-### Configuracion y Reportes
-
-Configuración general del sistema, parámetros y reportes de inventario o ventas.
-
-![Modulos de configuracion y reportes](assets/lab05/figura-06-modulos-configuracion-reportes.png)
-
-### Sistema Contable Textil
-
-Contextos delimitados para autenticación, gestión de ingresos/egresos, inventario, facturación SUNAT, impuestos y auditoría.
-
-![Sistema contable textil](assets/lab05/figura-07-sistema-contable-textil.png)
-
-### Dominio E-Commerce Textil
-
-Agregados para usuarios, carrito de compras, historial, pedidos, catálogo, pagos y entregas.
-
-![Dominio e-commerce textil](assets/lab05/figura-08-dominio-ecommerce-textil.png)
-
-### Mapa de Modulos
-
-```mermaid
-flowchart TB
-    subgraph Core["Nucleo del Negocio"]
-        Catalogo["Catalogo - Prendas, categorias, tallas, colores y precios"]
-        Inventario["Inventario - Stock, ingresos, salidas, ajustes y alertas"]
-        Despachos["Despachos - Preparacion, guia de remision y confirmacion"]
-    end
-
-    subgraph Soporte["Contextos de Soporte"]
-        Usuarios["Usuarios - Usuarios, roles y permisos"]
-        Reportes["Reportes - Consultas de stock y movimientos"]
-        Compartido["Compartido - Objetos de valor y eventos comunes"]
-    end
-
-    Catalogo --> Inventario
-    Inventario --> Despachos
-    Inventario --> Reportes
-    Usuarios --> Inventario
-    Usuarios --> Despachos
-    Compartido --> Catalogo
-    Compartido --> Inventario
-    Compartido --> Despachos
-```
-
-| Modulo | Responsabilidad | Agregados principales |
-| --- | --- | --- |
-| Catalogo | Informacion comercial de las prendas | `Prenda` |
-| Inventario | Existencias, movimientos y alertas | `StockPrenda`, `MovimientoInventario` |
-| Despachos | Salida fisica de prendas y guia de remision | `Despacho` |
-| Usuarios | Acceso, roles y responsables de movimientos | `Usuario` |
-| Reportes | Consulta de informacion sin modificar reglas | `ReporteInventario` |
-| Compartido | Objetos de valor, eventos y errores del dominio | `Cantidad`, `Dinero`, `CodigoPrenda` |
-
----
-
-## Arquitectura
-
-SoftwareTextil usa un monolito modular. Una sola aplicación desplegable con responsabilidades separadas por capas y módulos.
-
-```mermaid
-flowchart TD
-    UsuarioWeb["Usuario web"] --> Flask["Flask routes / controllers"]
-    Flask --> AppServices["Servicios de aplicacion - Casos de uso"]
-    AppServices --> DomainModel["Modelo de dominio - Agregados, value objects y servicios"]
-    AppServices --> Ports["Repositorios abstractos - Contratos del dominio"]
-    SQLA["Repositorios SQLAlchemy"] --> Ports
-    SQLA --> DB[("Base de datos relacional")]
-    AppServices --> Events["Eventos de dominio"]
-    Events --> Reports["Proyeccion para reportes"]
-```
-
-### Diagrama de Clases por Capas
-
-```mermaid
-classDiagram
-    direction LR
-
-    class InventarioController {
-        +consultar_stock()
-        +registrar_ingreso()
-        +registrar_salida()
-        +ajustar_stock()
-    }
-
-    class DespachoController {
-        +crear_despacho()
-        +confirmar_despacho()
-        +cancelar_despacho()
-    }
-
-    class ServicioInventario {
-        +consultar_stock(prenda_id)
-        +registrar_ingreso(comando)
-        +registrar_salida(comando)
-        +ajustar_stock(comando)
-    }
-
-    class ServicioDespacho {
-        +crear_despacho(comando)
-        +confirmar_despacho(id)
-        +cancelar_despacho(id)
-    }
-
-    class RepositorioStockPrenda {
-        <<interface>>
-        +guardar(stock)
-        +buscar_por_prenda(prenda_id)
-        +actualizar(stock)
-    }
-
-    class RepositorioMovimiento {
-        <<interface>>
-        +guardar(movimiento)
-        +listar_por_stock(stock_id)
-    }
-
-    class RepositorioDespacho {
-        <<interface>>
-        +guardar(despacho)
-        +buscar_por_id(id)
-        +actualizar(despacho)
-    }
-
-    class StockPrenda {
-        +registrar_ingreso(cantidad, motivo)
-        +registrar_salida(cantidad, motivo)
-        +ajustar(cantidad, motivo)
-        +esta_bajo_minimo()
-    }
-
-    class Despacho {
-        +preparar()
-        +confirmar()
-        +cancelar()
-        +agregar_salida(movimiento)
-    }
-
-    class StockPrendaSQLAlchemy {
-        +guardar(stock)
-        +buscar_por_prenda(prenda_id)
-        +actualizar(stock)
-    }
-
-    class MovimientoSQLAlchemy {
-        +guardar(movimiento)
-        +listar_por_stock(stock_id)
-    }
-
-    class DespachoSQLAlchemy {
-        +guardar(despacho)
-        +buscar_por_id(id)
-        +actualizar(despacho)
-    }
-
-    InventarioController --> ServicioInventario
-    DespachoController --> ServicioDespacho
-    ServicioInventario --> RepositorioStockPrenda
-    ServicioInventario --> RepositorioMovimiento
-    ServicioInventario --> StockPrenda
-    ServicioDespacho --> RepositorioDespacho
-    ServicioDespacho --> Despacho
-    StockPrendaSQLAlchemy ..|> RepositorioStockPrenda
-    MovimientoSQLAlchemy ..|> RepositorioMovimiento
-    DespachoSQLAlchemy ..|> RepositorioDespacho
-```
-
-### Codigo generado desde StarUML
-
-El modelo fue diseñado en StarUML y se generó código fuente para Python.
-
-![Codigo generado para Python](assets/lab05/figura-03-codigo-generado-python.png)
-
----
-
-## Funcionalidades
-
-| Funcionalidad | Descripcion |
-| --- | --- |
-| Gestionar prendas | Registrar, actualizar, consultar y desactivar prendas del catalogo |
-| Organizar categorias | Agrupar prendas por linea comercial, uso, talla o color |
-| Controlar stock | Consultar cantidades disponibles y niveles minimos |
-| Registrar ingresos | Registrar entradas por produccion, compra o devolucion |
-| Registrar salidas | Descontar prendas por venta, despacho, merma o ajuste |
-| Ajustar stock | Corregir diferencias detectadas en conteo fisico |
-| Generar alertas | Detectar prendas con stock por debajo del nivel minimo |
-| Preparar despachos | Armar el despacho y asociar movimientos de salida |
-| Emitir guia de remision | Registrar datos necesarios para el traslado fisico |
-| Consultar movimientos | Revisar historial de ingresos, salidas y ajustes |
-| Generar reportes | Consultar stock, movimientos, alertas y despachos |
-| Administrar usuarios | Gestionar usuarios, roles y permisos |
-
-### Casos de Uso
-
-```mermaid
-flowchart LR
-    Encargado["Encargado de inventario"]
-    Administrador["Administrador"]
-    Vendedor["Vendedor"]
-    Cliente["Cliente"]
-
-    subgraph Sistema["SoftwareTextil"]
-        UC01((Gestionar prendas))
-        UC02((Organizar categorias))
-        UC03((Consultar catalogo))
-        UC04((Consultar stock))
-        UC05((Registrar ingreso))
-        UC06((Registrar salida))
-        UC07((Ajustar stock))
-        UC08((Evaluar stock bajo))
-        UC09((Preparar despacho))
-        UC10((Emitir guia de remision))
-        UC11((Consultar movimientos))
-        UC12((Generar reporte))
-        UC13((Gestionar usuarios))
-    end
-
-    Encargado --> UC01
-    Encargado --> UC02
-    Encargado --> UC04
-    Encargado --> UC05
-    Encargado --> UC06
-    Encargado --> UC07
-    Encargado --> UC08
-    Encargado --> UC09
-    Encargado --> UC10
-    Encargado --> UC11
-
-    Administrador --> UC12
-    Administrador --> UC13
-    Administrador --> UC11
-
-    Vendedor --> UC03
-    Vendedor --> UC04
-    Vendedor --> UC09
-
-    Cliente --> UC09
-```
-
-### Flujo: Registrar Salida
-
-```mermaid
-sequenceDiagram
-    actor Encargado as Encargado de inventario
-    participant API as InventarioController
-    participant Servicio as ServicioInventario
-    participant StockRepo as RepositorioStockPrenda
-    participant MovRepo as RepositorioMovimiento
-    participant Stock as StockPrenda
-    participant DB as Base de datos
-
-    Encargado->>API: Solicita registrar salida
-    API->>Servicio: registrar_salida(comando)
-    Servicio->>StockRepo: buscar_por_prenda(prenda_id)
-    StockRepo->>DB: SELECT stock
-    DB-->>StockRepo: datos de stock
-    StockRepo-->>Servicio: StockPrenda
-    Servicio->>Stock: registrar_salida(cantidad, motivo)
-    Stock-->>Servicio: MovimientoInventario + StockDescontado
-    Servicio->>StockRepo: actualizar(stock)
-    Servicio->>MovRepo: guardar(movimiento)
-    StockRepo->>DB: UPDATE stock
-    MovRepo->>DB: INSERT movimiento
-    Servicio-->>API: resultado del caso de uso
-    API-->>Encargado: confirma salida registrada
-```
-
-### Prototipo de Interfaz
-
-**Login**
-
-![Login](assets/Prototipo/01-login.png)
-
-**Catalogo de productos**
-
-![Catalogo de productos](assets/Prototipo/02-catalogo-productos.png)
-
-**Carrito de compras**
-
-![Carrito de compras](assets/Prototipo/03-carrito-compras.png)
-
-**Registrar salida de inventario**
-
-![Registrar salida](assets/Prototipo/04-registrar-salida.png)
-
-**Registrar ingreso de inventario**
-
-![Registrar ingreso](assets/Prototipo/05-registrar-ingreso.png)
-
-**Guia de remision**
-
-![Guia de remision](assets/Prototipo/06-guia-remision.png)
-
-**Gestion de pedidos (administrador)**
-
-![Gestion de pedidos](assets/Prototipo/07-gestion-pedidos-admin.png)
-
-**Panel de control (administrador)**
-
-![Panel de control](assets/Prototipo/08-panel-control-admin.png)
-
-**Generar comprobante electronico**
-
-![Generar comprobante electronico](assets/Prototipo/09-generar-comprobante-electronico.png)
-
-**Enviar a cliente**
-
-![Enviar a cliente](assets/Prototipo/10-enviar-cliente.png)
-
-**Estado SUNAT**
-
-![Estado SUNAT](assets/Prototipo/11-estado-sunat.png)
-
-**Reporte de emitidos**
-
-![Reporte de emitidos](assets/Prototipo/12-reporte-emitidos.png)
-
-**Flujo mobile**
-
-![Flujo mobile](assets/Prototipo/13-flujo-mobile-zuren.png)
-
-### Flujo de la GUI
-
-```mermaid
-flowchart TD
-    Login["Iniciar sesion"] --> Panel["Ver panel principal"]
-    Panel --> Catalogo["Abrir catalogo"]
-    Panel --> Inventario["Consultar inventario"]
-    Panel --> Movimientos["Registrar movimiento"]
-    Panel --> Despachos["Preparar despacho"]
-    Panel --> Reportes["Generar reporte"]
-
-    Catalogo --> RegistrarPrenda["Registrar o actualizar prenda"]
-    Inventario --> RevisarStock["Revisar stock actual"]
-    Inventario --> RevisarAlertas["Atender alertas"]
-    Movimientos --> Ingreso["Registrar ingreso"]
-    Movimientos --> Salida["Registrar salida"]
-    Movimientos --> Ajuste["Registrar ajuste"]
-    Despachos --> Guia["Emitir guia de remision"]
-```
-
----
-
-## API REST
-
-| Metodo | Ruta | Descripcion |
-| --- | --- | --- |
-| `GET` | `/api/prendas` | Lista prendas del catalogo |
-| `POST` | `/api/prendas` | Registra una prenda nueva |
-| `GET` | `/api/inventario/stock/{prenda_id}` | Consulta stock de una prenda |
-| `POST` | `/api/inventario/movimientos` | Registra ingreso, salida o ajuste |
-| `GET` | `/api/inventario/movimientos` | Lista movimientos con filtros |
-| `POST` | `/api/despachos` | Crea un despacho |
-| `POST` | `/api/despachos/{id}/confirmacion` | Confirma un despacho |
-| `GET` | `/api/reportes/inventario` | Genera reporte de inventario |
-
-Ejemplo de registro de movimiento:
-
-```json
-{
-  "prenda_id": "PRE-001",
-  "tipo": "SALIDA",
-  "cantidad": 12,
-  "unidad": "unidades",
-  "motivo": "Despacho a cliente",
-  "usuario_id": "USR-001"
-}
-```
-
----
-
-## Estructura del Proyecto
-
-```mermaid
-flowchart TB
-    subgraph Root["SoftwareTextil"]
-        Docs["docs"]
-        Tests["tests"]
-
-        subgraph Src["src/software_textil"]
-            subgraph Presentation["presentation"]
-                Controllers["controllers"]
-            end
-
-            subgraph Application["application"]
-                Services["services"]
-                DTOs["dtos"]
-            end
-
-            subgraph Domain["domain"]
-                Catalogo["catalogo"]
-                Inventario["inventario"]
-                Despachos["despachos"]
-                Usuarios["usuarios"]
-                Reportes["reportes"]
-                Compartido["compartido"]
-            end
-
-            subgraph Infrastructure["infrastructure"]
-                Persistence["persistence"]
-                Repositories["repositories"]
-                ApiExternal["external_services"]
-            end
-        end
-    end
-
-    Controllers --> Services
-    Services --> Domain
-    Repositories --> Domain
-    Persistence --> Repositories
-    ApiExternal --> Services
-    Tests --> Domain
-    Tests --> Services
-```
-
-```
-SoftwareTextil/
-├── README.md
-├── pyproject.toml
-├── requirements.txt
-├── assets/
-│   ├── lab05/                # Diagramas UML del modelo de dominio
-│   └── Prototipo/            # Capturas del prototipo de interfaz
-├── docs/
-│   ├── prototipo.md
-│   ├── modelo_dominio.md
-│   └── arquitectura.md
-├── src/
-│   └── software_textil/
-│       ├── presentation/     # Controladores Flask
-│       │   └── controllers/
-│       ├── application/      # Casos de uso y DTOs
-│       │   ├── dtos/
-│       │   └── services/
-│       ├── domain/           # Modelo de dominio puro
-│       │   ├── catalogo/
-│       │   ├── inventario/
-│       │   ├── despachos/
-│       │   ├── usuarios/
-│       │   ├── reportes/
-│       │   └── compartido/
-│       └── infrastructure/   # Implementaciones tecnicas
-│           ├── external_services/
-│           ├── persistence/
-│           └── repositories/
-└── tests/
-```
-
----
-
-## Instalacion
+Para probar la aplicación en Linux, instala **Git, Make, curl, PostgreSQL 16 o posterior, uv y Node.js con npm**. El proyecto usa Python 3.11 y recomienda Node.js 22.14.0. Si ya tienes el repositorio, abre la terminal en su carpeta y ejecuta solo `make demo`.
 
 ```bash
-# Clonar el repositorio
-git clone git@github.com:javierRock/SoftwareTextil.git
+git clone https://github.com/javierRock/SoftwareTextil.git
 cd SoftwareTextil
-
-# Crear entorno virtual
-python -m venv .venv
-source .venv/bin/activate
-
-# Instalar dependencias
-pip install -r requirements.txt
+make demo
 ```
 
-> La aplicación Flask ejecutable se implementará en próximas iteraciones.
+Abre la [tienda en tu navegador](http://127.0.0.1:8083/). Entra con el usuario `admin` y la contraseña `Zuren2026!`. La demostración trae prendas e inventario de ejemplo. Para detenerla, usa `make stop`. Si el puerto está ocupado, prueba `make demo DEMO_PORT=0` y abre la dirección que aparece en la terminal.
 
----
+## Índice
 
-## Tecnologias
+1. [Equipo y propósito](#equipo)
+2. [Qué puede hacer cada usuario](#funcionalidades)
+   - [Pantallas del proyecto](#pantallas-del-proyecto)
+3. [Modelo de dominio y arquitectura](#modelo-dominio)
+4. [Prácticas y organización del trabajo](#practicas)
+5. [Tecnologías e instalación](#tecnologias)
+6. [API REST y Swagger](#servicios-rest)
+7. [Pruebas](#calidad)
+8. [Integración y despliegue con Jenkins](#cicd)
+   - [Etapas del pipeline](#etapas-del-pipeline)
+   - [Captura y resultados del build #19](#evidencia-del-build-19)
+9. [Documentación de apoyo](#referencias)
 
-| Tecnologia | Uso |
+<a id="equipo"></a>
+## 1. Equipo y propósito
+
+| Integrante | Módulo a cargo | Commits · tareas del parcial |
+| --- | --- | --- |
+| Carlos Enrique Gutierrez Castilla | Usuarios, autenticación y roles | 8 · 3 |
+| Lizzy Arlette Huayhua Perez | Catálogo | 20 · 6 |
+| Alejandro Condori Pallardel | Inventario | 27 · 5 |
+| Angelo Josué Quispe Suarez | Carrito y pedidos | 46 · 7 |
+| Javier Alonzo Peñalva Humire | Pagos | 8 · 3 |
+| Fernando Antonio Gama Llicahua | Despachos | 59 · 6 |
+
+Los conteos corresponden a la [revisión del parcial](https://github.com/javierRock/SoftwareTextil/commit/342bb74cdd439980590f9c0a5a48e72cbe769b86) y a las tareas #75 a #104. Las [guías por integrante](docs/guias/README.md) muestran los cambios por módulo.
+
+<a id="proposito"></a>
+### Propósito
+
+Una tienda necesita saber qué puede vender y qué pedidos le falta entregar. SoftwareTextil reúne esa información: el catálogo dice qué se ofrece, el inventario dice cuánto queda y cada pedido permite revisar si ya se registró el pago o se hizo el despacho.
+
+<a id="funcionalidades"></a>
+## 2. Qué puede hacer cada usuario
+
+| Usuario | Qué puede hacer |
 | --- | --- |
-| Python 3.11+ | Lenguaje principal |
-| Flask 3.0+ | Framework web para controladores y rutas HTTP |
-| SQLAlchemy 2.0+ | Mapeo objeto-relacional para persistencia |
-| Mermaid | Diagramas visibles directamente en GitHub |
-| StarUML | Modelado UML formal y generacion de codigo |
-| GitHub | Control de versiones y entrega del repositorio |
+| Visitante | Ver el catálogo y registrarse. |
+| Cliente | Agregar prendas al carrito, hacer un pedido, registrar el pago y consultar sus compras. |
+| Administrador | Gestionar el catálogo y los usuarios, y aprobar o rechazar pagos. |
+| Encargado de inventario | Registrar entradas y salidas, revisar alertas de pocas existencias y confirmar despachos. |
 
----
+**Ejemplo:** un cliente elige dos camisas negras de talla M. Al crear el pedido, el sistema reserva esas dos camisas para que nadie más las compre. Si el pedido se cancela, la reserva se libera. Si la tienda aprueba el pago y confirma el despacho, el almacén registra la salida y genera la guía de remisión.
 
-## Criterios de Diseno
+### Pantallas del proyecto
 
-| Criterio | Aplicacion |
+Estas imágenes son **prototipos de SoftwareTextil**: muestran cómo se diseñó cada tarea. Algunos campos y botones se ven distintos en la aplicación actual.
+
+#### Acceso y compras
+
+**Inicio de sesión.** Es la entrada a la aplicación. En la demo se ingresa con el nombre de usuario y la contraseña.
+
+![Prototipo de la pantalla de inicio de sesión](assets/figuras_prototipo/01-login.png)
+
+**Catálogo.** El cliente busca prendas y consulta sus características antes de elegir qué comprar.
+
+![Prototipo del catálogo de SoftwareTextil](assets/figuras_prototipo/02-catalogo-productos.png)
+
+**Carrito.** El cliente revisa las prendas seleccionadas, sus cantidades y el total antes de crear el pedido.
+
+![Prototipo del carrito con los productos elegidos y el total](assets/figuras_prototipo/03-carrito-compras.png)
+
+#### Administración e inventario
+
+**Panel de control.** Reúne información de los usuarios, el catálogo y las alertas del almacén.
+
+![Prototipo del panel de control administrativo](assets/figuras_prototipo/08-panel-control-admin.png)
+
+**Inventario.** El encargado consulta las cantidades disponibles y ve qué prendas necesitan reposición.
+
+![Prototipo de la lista de inventario y sus alertas de pocas existencias](assets/figuras_prototipo/07-gestion-pedidos-admin.png)
+
+**Registro de entrada.** Cuando llegan productos al almacén, el encargado indica la prenda y la cantidad que debe sumarse.
+
+![Prototipo del formulario para registrar una entrada de inventario](assets/figuras_prototipo/05-registrar-ingreso.png)
+
+**Registro de salida.** Cuando se retiran prendas del almacén, el encargado registra la cantidad y el motivo.
+
+![Prototipo del formulario para registrar una salida de inventario](assets/figuras_prototipo/04-registrar-salida.png)
+
+#### Despacho
+
+**Guía de remisión.** Identifica al destinatario y las prendas que se trasladan en la entrega.
+
+![Prototipo de la vista previa de la guía de remisión](assets/figuras_prototipo/06-guia-remision.png)
+
+En [Prototipos](docs/prototipo.md) se puede consultar el diseño completo. La facturación electrónica y la contabilidad aparecen en ese diseño inicial y no forman parte de la demostración actual.
+
+<a id="modelo-dominio"></a>
+## 3. Modelo de dominio y arquitectura
+
+El **modelo de dominio** describe las cosas que la tienda maneja y sus reglas. Por ejemplo, una prenda tiene variantes: una camisa negra de talla M y una de talla L son variantes distintas. Cada una tiene su propia cantidad en el almacén.
+
+```mermaid
+classDiagram
+    Prenda "1" --> "*" VariantePrenda : tiene
+    VariantePrenda "1" --> "0..1" StockVariante : tiene existencias
+    CarritoCompras "1" --> "0..1" Pedido : da origen a
+    Pedido "1" *-- "1..*" DetallePedido : contiene
+    DetallePedido "*" --> "1" VariantePrenda : identifica
+    Pedido "1" --> "0..1" Pago : registra
+    Pedido "1" --> "0..1" Despacho : prepara
+    Despacho "1" --> "0..1" GuiaRemision : genera
+```
+
+<a id="arquitectura"></a>
+SoftwareTextil se instala como **una sola aplicación**, pero el código se divide en módulos: usuarios, catálogo, inventario y ventas. Dentro de ventas están carrito, pedidos, pagos y despachos. Esta forma de organizar el código según las tareas de la tienda se conoce como **diseño guiado por el dominio (DDD)**.
+
+Cuando el encargado registra una entrada al almacén, la pantalla hecha con React envía los datos a Django. Django valida la petición, aplica las reglas de inventario y guarda el movimiento en PostgreSQL. En el código, esas responsabilidades se separan así:
+
+| Carpeta de cada módulo | Qué hace |
 | --- | --- |
-| DDD | Reglas modeladas con conceptos del negocio textil |
-| Contextos delimitados | Catalogo, inventario, despachos, usuarios y reportes separados |
-| Agregados | Cada raiz protege invariantes |
-| Repositorios | El dominio declara contratos, la infraestructura implementa |
-| Arquitectura en capas | Presentacion, aplicacion, dominio e infraestructura |
-| Bajo acoplamiento | El dominio no depende de Flask ni SQLAlchemy |
-| Escalabilidad | Modulos nuevos sin romper el nucleo |
+| `presentation` | Recibe los datos de la pantalla y responde. |
+| `application` | Coordina una tarea, como registrar una entrada. |
+| `domain` | Define y comprueba las reglas de la tienda. |
+| `infrastructure` | Lee y guarda los datos en PostgreSQL. |
 
----
+Los módulos están en [`apps/`](apps/), las pantallas en [`frontend/inventario/`](frontend/inventario/) y la configuración de Django en [`config/`](config/). El [mapa de paquetes](docs/arquitectura.md#15-estructura-de-paquetes) y el [modelo de datos](docs/modelo_datos.md) tienen más detalle.
 
-## Referencias
+<a id="practicas"></a>
+## 4. Prácticas y organización del trabajo
 
-- Evans, E. *Domain-Driven Design* — Guía para entidades, objetos de valor, agregados y repositorios
-- [Citerus DDD Sample Core](https://github.com/citerus/dddsample-core) — Referencia para relaciones de entidades, capas y API
-- [Modern DDD Cargo Tracker](https://github.com/eclipse-ee4j/cargotracker) — Referencia para casos de uso y separación por módulos
+- **Separar responsabilidades:** la regla que impide vender más unidades de las disponibles puede probarse sin abrir el navegador ni usar la base de datos. Esa separación aplica ideas de SOLID.
+- **Mantener el código legible:** el equipo usa nombres del negocio, como `Pedido` y `VariantePrenda`. Ruff revisa el estilo de Python y ESLint revisa JavaScript.
+- **Probar antes de cambiar:** un caso de [desarrollo guiado por pruebas (TDD)](docs/testing-automation/tdd-refactorizacion.md) muestra cómo reproducir un problema con una prueba y comprobar su corrección.
+
+<a id="gestion"></a>
+El equipo organiza requisitos, mejoras y correcciones en [GitHub Project](https://github.com/users/javierRock/projects/2/views/1). Cada tarea se registra como un *issue*: una ficha con responsable y lista de comprobaciones. En el tablero pasa de pendiente a trabajo de la semana, en curso, en validación y terminada. Por ejemplo, la [tarea #236](https://github.com/javierRock/SoftwareTextil/issues/236) vincula la corrección del aviso de ingreso con su validación en Selenium.
+
+<a id="repositorio"></a>
+Los cambios pasan de `feature/*` a `dev` mediante una solicitud de integración (*pull request*). `dev` reúne el trabajo del equipo y `main` recibe las entregas estables. El [PR #241](https://github.com/javierRock/SoftwareTextil/pull/241) muestra la integración del ajuste de Jenkins y su evidencia.
+
+<a id="tecnologias"></a>
+## 5. Tecnologías e instalación
+
+| Tecnología | Para qué se usa |
+| --- | --- |
+| React y Vite | Mostrar y construir las pantallas que usa el usuario. |
+| Python, Django y Django REST Framework | Ejecutar las reglas de la tienda y recibir peticiones de la interfaz. |
+| PostgreSQL | Guardar prendas, existencias, pedidos y movimientos. |
+| Make, uv y npm | Preparar la aplicación e instalar sus dependencias. |
+| Jenkins | Ejecutar las pruebas y desplegar la versión aprobada. |
+
+<a id="instalacion"></a>
+La [demo local](#inicio-rápido) inicia su propia base de datos y guarda sus datos en `.local/`. **No requiere Docker** ni un servidor PostgreSQL ya configurado: sí necesita que estén instalados los programas de PostgreSQL (`pg_config`, `initdb` y `pg_ctl`). En Windows, puedes seguir los pasos desde un entorno Linux como WSL.
+
+| Comando | Qué hace |
+| --- | --- |
+| `make prerequisites` | Comprueba las herramientas de construcción. |
+| `make demo` | Inicia la aplicación y vuelve a cargar los datos de ejemplo. |
+| `make run` | Inicia la aplicación sin restablecer los datos de ejemplo. |
+| `make status` / `make stop` | Consulta el estado o detiene la demo. |
+
+### Usuarios de demostración
+
+`admin`, `inventario` y `cliente` permiten probar sus respectivos roles. Los tres usan `Zuren2026!`, una contraseña de ejemplo para la demo local.
+
+### Backend y base de datos
+
+Si prefieres usar un PostgreSQL que ya tienes instalado, crea una base y un usuario llamados `software_textil`. Copia [`.env.example`](.env.example) a `.env`, ajusta la contraseña y los datos de conexión, y ejecuta:
+
+```bash
+make deps frontend-build
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
+```
+
+Esta forma de desarrollo abre la aplicación en `http://127.0.0.1:8000/`. El [tutorial de construcción](tutorial.md) explica los comandos con más detalle.
+
+<a id="servicios-rest"></a>
+## 6. API REST y Swagger
+
+La **API** es el medio por el que la pantalla consulta o modifica datos del servidor. `GET` consulta información; `POST` envía datos, por ejemplo, para crear un pedido.
+
+| Módulo | Ejemplo | Qué hace |
+| --- | --- | --- |
+| Usuarios | `POST /api/auth/login/` | Inicia sesión. |
+| Catálogo | `GET /api/prendas/?texto=camisa` | Busca prendas por nombre. |
+| Inventario | `GET /api/stock/bajo-minimo/` | Lista variantes con pocas unidades. |
+| Carrito | `GET /api/ventas/carritos/` | Consulta los carritos del usuario. |
+| Pedidos | `GET /api/ventas/pedidos/` | Consulta pedidos. |
+| Pagos | `POST /api/ventas/pagos/` | Registra el pago de un pedido. |
+| Despachos | `GET /api/ventas/despachos/` | Consulta despachos. |
+
+Prueba las operaciones en [Swagger de la demo local](http://127.0.0.1:8083/api/docs/). Las operaciones protegidas requieren iniciar sesión y usar el token devuelto por la API. El [contrato OpenAPI](docs/api/openapi.yaml) describe las rutas, los parámetros, los datos y las respuestas. La [guía de pruebas de API](docs/api/especificaciones-bdd.md) contiene ejemplos.
+
+<a id="calidad"></a>
+## 7. Pruebas
+
+Una **prueba unitaria** comprueba una regla pequeña, como rechazar una salida de almacén mayor que las existencias. Una **prueba de integración** comprueba que varias partes funcionen juntas, por ejemplo, que al crear un pedido se guarde la reserva en PostgreSQL. Una **prueba funcional** recorre la aplicación desde el navegador como lo haría un usuario.
+
+```bash
+make db-up test  # inicia la base de pruebas y ejecuta las validaciones
+make db-down     # detiene esa base
+```
+
+`make db-up reportes` genera los resultados de Python y su cobertura: qué parte del código recorrieron las pruebas. Los archivos quedan en `build/reports/`. La base de pruebas es independiente de la demo.
+
+<a id="cicd"></a>
+## 8. Integración y despliegue con Jenkins
+
+Jenkins lee las instrucciones del [`Jenkinsfile`](Jenkinsfile). Construye un ZIP, lo prueba en una instalación temporal y, si pasa las verificaciones, actualiza la [demo persistente](http://127.0.0.1:8084/). Al terminar elimina el entorno temporal; la demo sigue disponible con sus propios datos.
+
+### Etapas del pipeline
+
+| # | Etapa | Qué comprueba o entrega |
+| --- | --- | --- |
+| 1 | Construcción | Instala dependencias, compila React y prepara el ZIP de la aplicación. |
+| 2 | Pruebas unitarias y cobertura | pytest y Node ejecutan las pruebas y dejan sus resultados y cobertura. |
+| 3 | Análisis SonarQube | Analiza el código y recibe la cobertura de las pruebas. |
+| 4 | Quality Gate | Comprueba si el análisis cumple las condiciones de calidad. Si no, se detiene. |
+| 5 | Entorno temporal de pruebas | Inicia la versión empaquetada con una base de ejemplo. |
+| 6 | Rendimiento con JMeter | Mide si la aplicación responde a tiempo bajo carga. |
+| 7 | Pruebas funcionales con Selenium | Abre el navegador y comprueba el ingreso, el catálogo y el inventario. |
+| 8 | Pruebas de API con Postman y Newman | Comprueba códigos HTTP, tiempos de respuesta y reglas del negocio. |
+| 9 | Seguridad con OWASP ZAP | Revisa pasivamente las respuestas de la aplicación de pruebas. |
+| 10 | Desplegar demo | Arranca la versión aprobada, verifica la aplicación y archiva el ZIP y su suma de verificación SHA-256. |
+
+### Evidencia del build #19
+
+El [build #19](http://localhost:8080/job/sotfwareTextil/19/) terminó con éxito en **1 min 46 s**. Jenkins detectó por sondeo el commit [`9ca9e5e`](https://github.com/javierRock/SoftwareTextil/commit/9ca9e5e1236bd17d3877c733d031e1b4d5a09c36) en `feature/parcial3-entrega` y ejecutó las diez etapas.
+
+[![Build #19 de Jenkins: diez etapas aprobadas y cierre correcto del entorno temporal](docs/entrega-parcial3/capturas/jenkins-19-etapas.png)](docs/entrega-parcial3/capturas/jenkins-19-etapas.png)
+
+| Verificación | Resultado |
+| --- | --- |
+| Pruebas | **614 resultados aprobados, 0 fallos:** 451 de pytest, 6 de Node, 4 de Selenium y 153 comprobaciones de Newman. |
+| Calidad del código | Quality Gate aprobado y **86,60 %** de cobertura de Python. |
+| Velocidad | **60 respuestas HTTP 200**. La más lenta tomó 229 ms, por debajo del límite de 2 s. |
+| Seguridad | ZAP registró un hallazgo informativo y ninguna alerta baja, media o alta. |
+| Entrega | La página principal y Swagger respondieron HTTP 200. Se archivó el ZIP y se comprobó su SHA-256. |
+
+En el equipo de Jenkins se pueden abrir los [resultados de pruebas](http://localhost:8080/job/sotfwareTextil/19/testReport/), los [archivos del build](http://localhost:8080/job/sotfwareTextil/19/artifact/) y el [Swagger de la demo desplegada](http://127.0.0.1:8084/api/docs/).
+
+Este build comprueba la ejecución automática **por sondeo**: Jenkins consultó el repositorio y detectó un cambio. El disparo por **webhook** (cuando GitHub avisa a Jenkins) aún queda pendiente de verificación. La entrega es automática, sin contenedores. La [guía de Jenkins](docs/refactoring/pipeline-jenkins.md) explica cómo configurarla.
+
+<a id="referencias"></a>
+## 9. Documentación de apoyo
+
+- [Prototipos y pantallas](docs/prototipo.md) · [Modelo de dominio y diagramas UML](docs/modelo_dominio.md) · [Arquitectura](docs/arquitectura.md).
+- [Construcción y uso de Make](tutorial.md) · [Pruebas y cobertura](docs/testing-automation/README.md) · [Flujo de ramas](docs/flujo_git.md).
+- [Evidencias de la rúbrica, tareas y entrega](docs/entrega-parcial3/README.md) · [Notas de la versión v1.0.0](docs/entrega-parcial3/v1.0.0.md).

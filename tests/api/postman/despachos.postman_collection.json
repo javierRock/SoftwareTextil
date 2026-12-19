@@ -1,0 +1,717 @@
+{
+  "info": {
+    "name": "SoftwareTextil · Despachos",
+    "_postman_id": "66a68f3c-3796-529e-af13-48fecf65b5d1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Preparación: pedido pagado",
+      "item": [
+        {
+          "name": "Registra un cliente de prueba",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/registro/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Cliente de CI\", \"username\": \"{{cliente_ci}}\", \"email\": \"{{cliente_ci}}@example.com\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"cliente_ci\", \"ci-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un usuario único WHEN POST /api/auth/registro/ THEN 201 y registra un cliente de prueba",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Registra un cliente de prueba\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login {{cliente_ci}}",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{cliente_ci}}\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el usuario demo {{cliente_ci}} WHEN POST /api/auth/login/ THEN 200 y login {{cliente_ci}}",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Login {{cliente_ci}}\", () => { pm.expect(pm.response.json()).to.include.keys('token', 'access', 'refresh', 'usuario_id'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", pm.response.json().token);",
+                  "  pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Variante demo disponible",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/variantes/?activa=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "variantes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "activa",
+                  "value": "true"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/variantes/?activa=true THEN 200 y variante demo disponible",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Variante demo disponible\", () => { pm.expect(pm.response.json().some(variante => variante.sku === 'ZR-01-S')).to.equal(true); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  const variante = pm.response.json().find(variante => variante.sku === 'ZR-01-S');",
+                  "  if (variante) pm.collectionVariables.set(\"variante\", variante.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crea un carrito",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un cliente autenticado WHEN POST /api/ventas/carritos/ THEN 201 y crea un carrito",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Crea un carrito\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"carrito\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Añade una variante",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/carritos/{{carrito}}/items/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "carritos",
+                "{{carrito}}",
+                "items",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"variante_id\": \"{{variante}}\", \"cantidad\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un carrito abierto WHEN POST /api/ventas/carritos/{{carrito}}/items/ THEN 201 y añade una variante",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Añade una variante\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Genera el pedido",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pedidos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pedidos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"carrito_id\": \"{{carrito}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un carrito con prendas WHEN POST /api/ventas/pedidos/ THEN 201 y genera el pedido",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Genera el pedido\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"pedido\", pm.response.json().id);",
+                  "  pm.collectionVariables.set(\"total\", pm.response.json().total_monto);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registra pago total",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pedido_id\": \"{{pedido}}\", \"metodo\": \"transferencia\", \"monto\": \"{{total}}\", \"referencia\": \"{{pedido}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un pedido con saldo WHEN POST /api/ventas/pagos/ THEN 201 y registra pago total",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Registra pago total\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"pago\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"{{password_demo}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el usuario demo admin WHEN POST /api/auth/login/ THEN 200 y login admin",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Login admin\", () => { pm.expect(pm.response.json()).to.include.keys('token', 'access', 'refresh', 'usuario_id'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", pm.response.json().token);",
+                  "  pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprueba el pago",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/pagos/{{pago}}/aprobar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "pagos",
+                "{{pago}}",
+                "aprobar",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un pago pendiente WHEN POST /api/ventas/pagos/{{pago}}/aprobar/ THEN 200 y aprueba el pago",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Aprueba el pago\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Despachos",
+      "item": [
+        {
+          "name": "Programa un despacho",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pedido_id\": \"{{pedido}}\", \"direccion_entrega\": \"Av. Demo 123, Lima\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un pedido pagado WHEN POST /api/ventas/despachos/ THEN 201 y programa un despacho",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato: Programa un despacho\", () => { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"despacho\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulta el despacho creado",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho}}",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/despachos/{{despacho}}/ THEN 200 y consulta el despacho creado",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Consulta el despacho creado\", () => { pm.expect(pm.response.json().pedido_id).to.equal(pm.collectionVariables.get(\"pedido\")); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prepara el despacho",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho}}/preparar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho}}",
+                "preparar",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un despacho programado WHEN POST /api/ventas/despachos/{{despacho}}/preparar/ THEN 200 y prepara el despacho",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Prepara el despacho\", () => { pm.expect(pm.response.json().estado).to.equal('preparado'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"numero_guia\", String(Date.now()));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirma con guía de remisión",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/{{despacho}}/confirmar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "{{despacho}}",
+                "confirmar",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"serie\": \"CI\", \"numero\": \"{{numero_guia}}\", \"transportista\": \"Transporte Demo\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un despacho preparado WHEN POST /api/ventas/despachos/{{despacho}}/confirmar/ THEN 200 y confirma con guía de remisión",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Confirma con guía de remisión\", () => { pm.expect(pm.response.json().estado).to.equal(\"confirmado\"); pm.expect(pm.response.json().guia.numero).to.equal(pm.collectionVariables.get(\"numero_guia\")); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista los despachos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/despachos/ THEN 200 y lista los despachos",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato: Lista los despachos\", () => { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Despacho inexistente",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/00000000-0000-4000-8000-000000000000/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                "00000000-0000-4000-8000-000000000000",
+                ""
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos de demostración WHEN GET /api/ventas/despachos/00000000-0000-4000-8000-000000000000/ THEN 404 y despacho inexistente",
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato: Despacho inexistente\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exige pedido y dirección",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/ventas/despachos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                "despachos",
+                ""
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN un admin autenticado WHEN POST /api/ventas/despachos/ THEN 400 y exige pedido y dirección",
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato: Exige pedido y dirección\", () => { pm.expect(pm.response.json()).to.be.an('object').and.not.empty; });",
+                  "pm.test(\"Responde en < 2s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

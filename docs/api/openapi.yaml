@@ -1,0 +1,6554 @@
+openapi: 3.1.0
+info:
+  title: SoftwareTextil API
+  version: 1.0.0
+  description: API de Zuren. Use `access` o el token de sesión compatible como Bearer.
+paths:
+  /api/auth/cambiar-password/:
+    post:
+      operationId: auth_cambiar_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CambiarPasswordRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      oneOf:
+                      - type: string
+                      - type: array
+                        items:
+                          type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+  /api/auth/cerrar-otras-sesiones/:
+    post:
+      operationId: auth_cerrar_otras_sesiones_create
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginRespuesta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Credenciales inválidas.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Inicio de sesión no permitido.
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+  /api/auth/perfil/:
+    get:
+      operationId: auth_perfil_retrieve
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+    patch:
+      operationId: auth_perfil_partial_update
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      oneOf:
+                      - type: string
+                      - type: array
+                        items:
+                          type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+  /api/auth/registro/:
+    post:
+      operationId: auth_registro_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroRespuesta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      oneOf:
+                      - type: string
+                      - type: array
+                        items:
+                          type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/categorias/:
+    get:
+      operationId: categorias_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      tags:
+      - categorias
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+    post:
+      operationId: categorias_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/categorias/{id}/:
+    get:
+      operationId: categorias_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - categorias
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    put:
+      operationId: categorias_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarCategoriaRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    patch:
+      operationId: categorias_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - categorias
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarCategoriaRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categoria'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/movimientos/:
+    get:
+      operationId: movimientos_list
+      parameters:
+      - in: query
+        name: stock_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - movimientos
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/prendas/:
+    get:
+      operationId: prendas_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type: string
+          maxLength: 36
+      - in: query
+        name: estado
+        schema:
+          enum:
+          - activa
+          - inactiva
+          - ''
+          type: string
+        description: |-
+          * `activa` - activa
+          * `inactiva` - inactiva
+      - in: query
+        name: texto
+        schema:
+          type: string
+      - in: query
+        name: tipo_producto_id
+        schema:
+          type: string
+          maxLength: 36
+      tags:
+      - prendas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+    post:
+      operationId: prendas_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPrendaRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/prendas/{id}/:
+    get:
+      operationId: prendas_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este prenda model.
+        required: true
+      tags:
+      - prendas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    put:
+      operationId: prendas_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este prenda model.
+        required: true
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarPrendaRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    patch:
+      operationId: prendas_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este prenda model.
+        required: true
+      tags:
+      - prendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarPrendaRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/prendas/{id}/activar/:
+    post:
+      operationId: prendas_activar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este prenda model.
+        required: true
+      tags:
+      - prendas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/prendas/{id}/desactivar/:
+    post:
+      operationId: prendas_desactivar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este prenda model.
+        required: true
+      tags:
+      - prendas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prenda'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/roles/:
+    get:
+      operationId: roles_list
+      tags:
+      - roles
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rol'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: roles_create
+      tags:
+      - roles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearRolRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rol'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      oneOf:
+                      - type: string
+                      - type: array
+                        items:
+                          type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/roles/{id}/:
+    get:
+      operationId: roles_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este rol model.
+        required: true
+      tags:
+      - roles
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rol'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/:
+    get:
+      operationId: stock_list
+      tags:
+      - stock
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stock'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: stock_create
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearStockRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/stock/{id}/:
+    get:
+      operationId: stock_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/ajustes/:
+    post:
+      operationId: stock_ajustes_create
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AjusteStockRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/bajo-minimo/:
+    get:
+      operationId: stock_bajo_minimo_list
+      tags:
+      - stock
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarianteStockBajoMinimo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+  /api/stock/ingresos/:
+    post:
+      operationId: stock_ingresos_create
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/por-categoria/:
+    get:
+      operationId: stock_por_categoria_list
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaStockAgrupada'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/reporte/:
+    get:
+      operationId: stock_reporte_retrieve
+      parameters:
+      - in: query
+        name: categoria_id
+        schema:
+          type:
+          - string
+          - 'null'
+      - in: query
+        name: formato
+        schema:
+          enum:
+          - pdf
+          - xlsx
+          type: string
+          minLength: 1
+        description: |-
+          * `pdf` - pdf
+          * `xlsx` - xlsx
+        required: true
+      tags:
+      - stock
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/stock/salidas/:
+    post:
+      operationId: stock_salidas_create
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MovimientoStockRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movimiento'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/tipos-producto/:
+    get:
+      operationId: tipos_producto_list
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      tags:
+      - tipos-producto
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+    post:
+      operationId: tipos_producto_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearTipoProductoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/tipos-producto/{id}/:
+    get:
+      operationId: tipos_producto_retrieve
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    put:
+      operationId: tipos_producto_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActualizarTipoProductoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    patch:
+      operationId: tipos_producto_partial_update
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tipos-producto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarTipoProductoRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/tipos-producto/{id}/activar/:
+    post:
+      operationId: tipos_producto_activar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/tipos-producto/{id}/desactivar/:
+    post:
+      operationId: tipos_producto_desactivar_create
+      description: Convierte errores de negocio sin acoplar dominio o aplicacion a
+        DRF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tipos-producto
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoProducto'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/usuarios/:
+    get:
+      operationId: usuarios_list
+      tags:
+      - usuarios
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Usuario'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: usuarios_create
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      oneOf:
+                      - type: string
+                      - type: array
+                        items:
+                          type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/usuarios/{id}/:
+    get:
+      operationId: usuarios_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este usuario model.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/usuarios/{id}/activar/:
+    post:
+      operationId: usuarios_activar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este usuario model.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/usuarios/{id}/desactivar/:
+    post:
+      operationId: usuarios_desactivar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este usuario model.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/variantes/:
+    get:
+      operationId: variantes_list
+      parameters:
+      - in: query
+        name: activa
+        schema:
+          type:
+          - boolean
+          - 'null'
+      - in: query
+        name: prenda_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - variantes
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+    post:
+      operationId: variantes_create
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/variantes/{id}/:
+    get:
+      operationId: variantes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    put:
+      operationId: variantes_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarianteCatalogoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    patch:
+      operationId: variantes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVarianteCatalogoRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VarianteCatalogo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+    delete:
+      operationId: variantes_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este variante prenda model.
+        required: true
+      tags:
+      - variantes
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - error
+                  properties:
+                    error:
+                      type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Recurso inexistente o no visible.
+  /api/ventas/carritos/:
+    get:
+      operationId: ventas_carritos_list
+      parameters:
+      - in: query
+        name: cliente_id
+        schema:
+          type: string
+          format: uuid
+        description: Filtro para administrador.
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Carrito'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: ventas_carritos_create
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/ventas/carritos/{id}/:
+    get:
+      operationId: ventas_carritos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+  /api/ventas/carritos/{id}/items/:
+    post:
+      operationId: ventas_carritos_items_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgregarItemRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+    delete:
+      operationId: ventas_carritos_items_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuitarItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuitarItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuitarItemRequest'
+  /api/ventas/despachos/:
+    get:
+      operationId: ventas_despachos_list
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: ventas_despachos_create
+      tags:
+      - ventas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgramarDespachoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/despachos/{id}/:
+    get:
+      operationId: ventas_despachos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+  /api/ventas/despachos/{id}/cancelar/:
+    post:
+      operationId: ventas_despachos_cancelar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/despachos/{id}/confirmar/:
+    post:
+      operationId: ventas_despachos_confirmar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmarDespachoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/despachos/{id}/preparar/:
+    post:
+      operationId: ventas_despachos_preparar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Despacho'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/pagos/:
+    get:
+      operationId: ventas_pagos_list
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      parameters:
+      - in: query
+        name: pagina
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: pedido_id
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 36
+      - in: query
+        name: tamano
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPagos'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+    post:
+      operationId: ventas_pagos_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      tags:
+      - ventas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPagoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/pagos/{id}/:
+    get:
+      operationId: ventas_pagos_retrieve
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/ventas/pagos/{id}/aprobar/:
+    post:
+      operationId: ventas_pagos_aprobar_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/pagos/{id}/rechazar/:
+    post:
+      operationId: ventas_pagos_rechazar_create
+      description: Expone pagos con autorizacion por rol y reglas en la aplicacion.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Conflicto con el estado actual.
+  /api/ventas/pedidos/:
+    get:
+      operationId: ventas_pedidos_list
+      parameters:
+      - in: query
+        name: cliente_id
+        schema:
+          type: string
+          format: uuid
+        description: Filtro para personal.
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pedido'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: El rol no permite esta operación.
+    post:
+      operationId: ventas_pedidos_create
+      tags:
+      - ventas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+  /api/ventas/pedidos/{id}/:
+    get:
+      operationId: ventas_pedidos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+  /api/ventas/pedidos/{id}/cancelar/:
+    post:
+      operationId: ventas_pedidos_cancelar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ventas
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - detail
+                properties:
+                  detail:
+                    type: string
+          description: Autenticación ausente o inválida.
+        '403':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      type: string
+          description: Rol o propietario no autorizado.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - codigo
+                - detalle
+                properties:
+                  codigo:
+                    type: string
+                  detalle:
+                    type: string
+          description: Recurso inexistente o no visible.
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  required:
+                  - codigo
+                  - detalle
+                  properties:
+                    codigo:
+                      type: string
+                    detalle:
+                      oneOf:
+                      - type: string
+                      - type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                - type: object
+                  required:
+                  - detail
+                  properties:
+                    detail:
+                      type: string
+          description: Datos inválidos o regla de negocio incumplida.
+components:
+  schemas:
+    Access:
+      type: object
+      properties:
+        access:
+          type: string
+      required:
+      - access
+    ActualizarCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+      required:
+      - descripcion
+      - nombre
+    ActualizarPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 36
+        imagen:
+          type:
+          - string
+          - 'null'
+          format: binary
+      required:
+      - categoria_id
+      - descripcion
+      - nombre
+      - precio_moneda
+      - precio_monto
+      - tipo_producto_id
+    ActualizarTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - atributos_base
+      - nombre
+    AgregarItemRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          minLength: 1
+        cantidad:
+          type: integer
+          minimum: 1
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          writeOnly: true
+        precio_moneda:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - cantidad
+      - variante_id
+    AjusteStockRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        nueva_cantidad:
+          type: integer
+          minimum: 0
+        motivo:
+          type: string
+          minLength: 1
+      required:
+      - motivo
+      - nueva_cantidad
+      - variante_id
+    BlankEnum:
+      enum:
+      - ''
+    CambiarPasswordRequest:
+      type: object
+      properties:
+        password_actual:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        password_nuevo:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - password_actual
+      - password_nuevo
+    Carrito:
+      type: object
+      description: Representacion de salida de `CarritoCompras`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        cliente_id:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCarrito'
+          readOnly: true
+      required:
+      - cliente_id
+      - estado
+      - fecha_creacion
+      - id
+      - items
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+      required:
+      - descripcion
+      - id
+      - nombre
+    CategoriaStockAgrupada:
+      type: object
+      description: 'Resumen en tres niveles: categoria, sus prendas y sus variantes.'
+      properties:
+        categoria_id:
+          type: string
+          readOnly: true
+        categoria:
+          type: string
+          readOnly: true
+        cantidad_total:
+          type: integer
+          readOnly: true
+        prendas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrendaStockAgrupada'
+          readOnly: true
+      required:
+      - cantidad_total
+      - categoria
+      - categoria_id
+      - prendas
+    ConfirmarDespachoRequest:
+      type: object
+      description: Confirmar exige exactamente los datos de la guia de remision.
+      properties:
+        serie:
+          type: string
+          minLength: 1
+          maxLength: 10
+        numero:
+          type: string
+          minLength: 1
+          maxLength: 20
+        transportista:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - numero
+      - serie
+    CrearCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          default: ''
+      required:
+      - nombre
+    CrearPagoRequest:
+      type: object
+      description: Valida la estructura de una solicitud de registro de pago.
+      properties:
+        pedido_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        metodo:
+          $ref: '#/components/schemas/MetodoEnum'
+        referencia:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - metodo
+      - monto
+      - pedido_id
+    CrearPedidoRequest:
+      type: object
+      properties:
+        carrito_id:
+          type: string
+          minLength: 1
+      required:
+      - carrito_id
+    CrearPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          default: ''
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          default: PEN
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 36
+        tallas:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 20
+        imagen:
+          type:
+          - string
+          - 'null'
+          format: binary
+      required:
+      - categoria_id
+      - nombre
+      - precio_monto
+    CrearRolRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          maxLength: 500
+      required:
+      - nombre
+    CrearStockRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        stock_inicial:
+          type: integer
+          minimum: 0
+        stock_minimo:
+          type: integer
+          minimum: 0
+        ubicacion:
+          type: string
+          minLength: 1
+          default: almacen
+          maxLength: 120
+      required:
+      - stock_inicial
+      - stock_minimo
+      - variante_id
+    CrearTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - nombre
+    CrearUsuarioRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        rol_id:
+          type: string
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[a-zA-Z0-9._-]+$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - email
+      - nombre
+      - password
+      - rol_id
+      - username
+    Despacho:
+      type: object
+      description: Proyecta el agregado de dominio, no el modelo ORM.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        pedido_id:
+          type: string
+          readOnly: true
+        direccion_entrega:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        responsable_id:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        guia:
+          oneOf:
+          - $ref: '#/components/schemas/GuiaRemision'
+          - type: 'null'
+          readOnly: true
+        fecha_preparacion:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        fecha_confirmacion:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+      required:
+      - direccion_entrega
+      - estado
+      - fecha_confirmacion
+      - fecha_preparacion
+      - guia
+      - id
+      - pedido_id
+      - responsable_id
+    DetallePedido:
+      type: object
+      description: Representacion de salida de `DetallePedido`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          type: string
+          readOnly: true
+      required:
+      - cantidad
+      - id
+      - precio_moneda
+      - precio_monto
+      - variante_id
+    GuiaRemision:
+      type: object
+      properties:
+        serie:
+          type: string
+          maxLength: 10
+        numero:
+          type: string
+          maxLength: 20
+        transportista:
+          type: string
+          default: ''
+          maxLength: 120
+        fecha_emision:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - fecha_emision
+      - numero
+      - serie
+    ItemCarrito:
+      type: object
+      description: Representacion de salida de `ItemCarrito`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          type: string
+          readOnly: true
+      required:
+      - cantidad
+      - id
+      - precio_moneda
+      - precio_monto
+      - variante_id
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - password
+      - username
+    LoginRespuesta:
+      type: object
+      properties:
+        token:
+          type: string
+        access:
+          type: string
+        refresh:
+          type: string
+        usuario_id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+        expira_en:
+          type: string
+          format: date-time
+      required:
+      - access
+      - email
+      - expira_en
+      - nombre
+      - refresh
+      - rol
+      - token
+      - usuario_id
+    Mensaje:
+      type: object
+      properties:
+        mensaje:
+          type: string
+      required:
+      - mensaje
+    MetodoEnum:
+      enum:
+      - efectivo
+      - tarjeta
+      - transferencia
+      - yape
+      type: string
+      description: |-
+        * `efectivo` - efectivo
+        * `tarjeta` - tarjeta
+        * `transferencia` - transferencia
+        * `yape` - yape
+    Movimiento:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        stock_id:
+          type: string
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        motivo:
+          type: string
+          readOnly: true
+        registrado_por:
+          type: string
+          readOnly: true
+        fecha:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cantidad
+      - fecha
+      - id
+      - motivo
+      - registrado_por
+      - stock_id
+      - tipo
+    MovimientoStockRequest:
+      type: object
+      description: El responsable sale de la sesion, nunca del cuerpo de la peticion.
+      properties:
+        variante_id:
+          type: string
+          format: uuid
+        cantidad:
+          type: integer
+          minimum: 1
+        motivo:
+          type: string
+          minLength: 1
+      required:
+      - cantidad
+      - motivo
+      - variante_id
+    NullEnum:
+      type: 'null'
+    PaginaPagos:
+      type: object
+      properties:
+        total:
+          type: integer
+        pagina:
+          type: integer
+        tamano:
+          type: integer
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pago'
+      required:
+      - pagina
+      - resultados
+      - tamano
+      - total
+    Pago:
+      type: object
+      description: Serializa agregados Pago sin exponer modelos de infraestructura.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        pedido_id:
+          type: string
+          readOnly: true
+        monto_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        monto_moneda:
+          type: string
+          readOnly: true
+        metodo:
+          type: string
+          readOnly: true
+        referencia:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - estado
+      - fecha
+      - id
+      - metodo
+      - monto_moneda
+      - monto_monto
+      - pedido_id
+      - referencia
+    PatchedActualizarCategoriaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+    PatchedActualizarPrendaRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z]{3}$
+        categoria_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        tipo_producto_id:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 36
+        imagen:
+          type:
+          - string
+          - 'null'
+          format: binary
+    PatchedActualizarTipoProductoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        atributos_base:
+          type: object
+          additionalProperties:
+            type: string
+    PatchedPerfilRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 160
+    PatchedVarianteCatalogoRequest:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 60
+        talla:
+          type: string
+          minLength: 1
+          maxLength: 20
+        color:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+    Pedido:
+      type: object
+      description: Representacion de salida de `Pedido`.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        cliente_id:
+          type: string
+          readOnly: true
+        carrito_id:
+          type: string
+          readOnly: true
+        total_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        total_moneda:
+          type: string
+          readOnly: true
+        estado:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+        detalles:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetallePedido'
+          readOnly: true
+      required:
+      - carrito_id
+      - cliente_id
+      - detalles
+      - estado
+      - fecha_creacion
+      - id
+      - total_moneda
+      - total_monto
+    PrecioMonedaEnum:
+      enum:
+      - PEN
+      - USD
+      type: string
+      description: |-
+        * `PEN` - PEN
+        * `USD` - USD
+    Prenda:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+        precio_monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        precio_moneda:
+          allOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          readOnly: true
+        categoria_id:
+          type: string
+          readOnly: true
+        tipo_producto_id:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        tallas:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/PrendaEstadoEnum'
+          readOnly: true
+        imagen:
+          type:
+          - string
+          - 'null'
+          format: uri
+          readOnly: true
+        variantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VarianteCatalogo'
+          readOnly: true
+        registrado_por:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        fecha_registro:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - categoria_id
+      - descripcion
+      - estado
+      - fecha_registro
+      - id
+      - imagen
+      - nombre
+      - precio_moneda
+      - precio_monto
+      - registrado_por
+      - tallas
+      - tipo_producto_id
+      - variantes
+    PrendaEstadoEnum:
+      enum:
+      - activa
+      - inactiva
+      type: string
+      description: |-
+        * `activa` - activa
+        * `inactiva` - inactiva
+    PrendaStockAgrupada:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        variantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VarianteStockAgrupada'
+          readOnly: true
+      required:
+      - cantidad
+      - nombre
+      - prenda_id
+      - variantes
+    ProgramarDespachoRequest:
+      type: object
+      properties:
+        pedido_id:
+          type: string
+          format: uuid
+        direccion_entrega:
+          type: string
+          minLength: 1
+          maxLength: 250
+      required:
+      - direccion_entrega
+      - pedido_id
+    QuitarItemRequest:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          minLength: 1
+      required:
+      - variante_id
+    RefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      required:
+      - refresh
+    RegistroRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[a-zA-Z0-9._-]+$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - email
+      - nombre
+      - password
+      - username
+    RegistroRespuesta:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+        rol:
+          type: string
+      required:
+      - email
+      - id
+      - nombre
+      - rol
+      - username
+    Rol:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type: string
+      required:
+      - id
+      - nombre
+    Stock:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        cantidad_actual:
+          type: integer
+          readOnly: true
+        cantidad_reservada:
+          type: integer
+          readOnly: true
+        cantidad_disponible:
+          type: integer
+          readOnly: true
+        nivel_minimo:
+          type: integer
+          readOnly: true
+        ubicacion:
+          type: string
+          readOnly: true
+        unidad:
+          type: string
+          readOnly: true
+        ultima_actualizacion:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cantidad_actual
+      - cantidad_disponible
+      - cantidad_reservada
+      - id
+      - nivel_minimo
+      - ubicacion
+      - ultima_actualizacion
+      - unidad
+      - variante_id
+    TipoProducto:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        atributos_base:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        activo:
+          type: boolean
+          readOnly: true
+      required:
+      - activo
+      - atributos_base
+      - id
+      - nombre
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 160
+        username:
+          type: string
+          maxLength: 120
+        estado:
+          $ref: '#/components/schemas/UsuarioEstadoEnum'
+        rol:
+          type: string
+          format: uuid
+        rol_nombre:
+          type: string
+          readOnly: true
+        fecha_creacion:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - email
+      - fecha_creacion
+      - id
+      - nombre
+      - rol
+      - rol_nombre
+      - username
+    UsuarioEstadoEnum:
+      enum:
+      - activo
+      - inactivo
+      type: string
+      description: |-
+        * `activo` - activo
+        * `inactivo` - inactivo
+    VarianteCatalogo:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          maxLength: 60
+        talla:
+          type: string
+          maxLength: 20
+        color:
+          type: string
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        precio_efectivo:
+          type: string
+          readOnly: true
+        moneda:
+          type: string
+          readOnly: true
+        stock_disponible:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+      required:
+      - id
+      - moneda
+      - precio_efectivo
+      - prenda_id
+      - sku
+      - stock_disponible
+      - talla
+    VarianteCatalogoRequest:
+      type: object
+      properties:
+        prenda_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 60
+        talla:
+          type: string
+          minLength: 1
+          maxLength: 20
+        color:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 40
+        activa:
+          type: boolean
+        precio_monto:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        precio_moneda:
+          oneOf:
+          - $ref: '#/components/schemas/PrecioMonedaEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - prenda_id
+      - sku
+      - talla
+    VarianteStockAgrupada:
+      type: object
+      properties:
+        variante_id:
+          type: string
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        talla:
+          type: string
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        cantidad_reservada:
+          type: integer
+          readOnly: true
+        cantidad_disponible:
+          type: integer
+          readOnly: true
+      required:
+      - cantidad
+      - cantidad_disponible
+      - cantidad_reservada
+      - color
+      - sku
+      - talla
+      - variante_id
+    VarianteStockBajoMinimo:
+      type: object
+      description: Alerta de reposicion, con la talla y el SKU que hay que pedir.
+      properties:
+        categoria_id:
+          type: string
+          readOnly: true
+        categoria:
+          type: string
+          readOnly: true
+        prenda_id:
+          type: string
+          readOnly: true
+        prenda:
+          type: string
+          readOnly: true
+        variante_id:
+          type: string
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        talla:
+          type: string
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        cantidad_actual:
+          type: integer
+          readOnly: true
+        nivel_minimo:
+          type: integer
+          readOnly: true
+        faltante:
+          type: integer
+          readOnly: true
+      required:
+      - cantidad_actual
+      - categoria
+      - categoria_id
+      - color
+      - faltante
+      - nivel_minimo
+      - prenda
+      - prenda_id
+      - sku
+      - talla
+      - variante_id
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
