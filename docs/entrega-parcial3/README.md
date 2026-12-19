@@ -1,7 +1,11 @@
 # Evidencia de evaluación — SoftwareTextil
 
-Este registro conserva resultados del pipeline anterior. Para configurar y
-evaluar las 11 etapas actuales, consulta el [README](../../README.md#cicd).
+La validación vigente del pipeline sin Docker corresponde al
+[build #17 de Jenkins](http://localhost:8080/job/sotfwareTextil/17/):
+**SUCCESS**, 614 resultados JUnit aprobados y demo publicada. La
+[captura y los resultados](../../README.md#evidencia-del-build-17) están en
+el README principal. Las secciones siguientes conservan los registros de
+la entrega anterior y la trazabilidad de los cambios.
 
 El [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) reúne el
 SHA de evaluación y las comprobaciones públicas. Los enlaces de Jenkins y

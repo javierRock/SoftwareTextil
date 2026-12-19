@@ -24,7 +24,8 @@ Sistema web académico para gestionar una operación textil de extremo a extremo
 - [13. Referencias](#referencias)
 - [14. Módulos y servicios REST](#servicios-rest)
 - [15. Integración y entrega continua](#cicd)
-  - [Capturas de Jenkins](#capturas-de-jenkins)
+  - [Evidencia del build #17](#evidencia-del-build-17)
+  - [Etapas del pipeline](#etapas-del-pipeline)
 - [16. Matriz de evaluación](#evaluacion)
 - [17. Orden de demostración](#demostracion)
 
@@ -917,7 +918,12 @@ gitGraph
 | `dev` (`desarrollo` en la rúbrica) | Integración y rama predeterminada | Recibe PR revisados desde `feature/*` |
 | `feature/<modulo>-<integrante>` | Trabajo aislado por funcionalidad | Commits pequeños; sincronización previa con `dev` |
 
-Flujo real: [PR #233](https://github.com/javierRock/SoftwareTextil/pull/233) integró una rama de calidad a `dev`, el [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) integró la refactorización, y el [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) lleva la entrega a `dev`. La promoción `dev → main` se revisa después de integrar #234. Los arreglos hechos en la estable regresan mediante `main → dev`, y cada rama de trabajo incorpora `dev` antes de entregar.
+Los PR [#46](https://github.com/javierRock/SoftwareTextil/pull/46),
+[#233](https://github.com/javierRock/SoftwareTextil/pull/233) y
+[#234](https://github.com/javierRock/SoftwareTextil/pull/234) integraron la
+refactorización, las mejoras de calidad y la entrega inicial en `dev`. La
+entrega estable sigue el flujo `dev → main`; los arreglos de `main` se
+sincronizan de vuelta a `dev` y luego a las ramas de trabajo.
 
 ```bash
 git fetch origin
@@ -955,7 +961,7 @@ inicia PostgreSQL y Gunicorn, aplica migraciones y carga los
 
 | Comando | Uso |
 | --- | --- |
-| `make DEMO_PORT=8084` | Usa otro puerto si `8083` está ocupado. `DEMO_PORT=0` elige uno libre y muestra la URL. |
+| `make DEMO_PORT=8085` | Usa otro puerto si `8083` está ocupado. `DEMO_PORT=0` elige uno libre y muestra la URL. |
 | `make run` | Arranca sin cargar ni restaurar los datos demo. |
 | `make status` / `make logs` | Consulta servicios y diagnóstico de Gunicorn y PostgreSQL. |
 | `make demo-url` | Recupera las URLs del entorno activo. |
@@ -1054,19 +1060,18 @@ npm run build
 <a id="calidad"></a>
 ## 11. Pruebas y calidad
 
-Los resultados registrados corresponden a la verificación local del 27-07-2026. Deben volver a ejecutarse y asociarse al commit final antes de la evaluación; las filas pendientes no se presentan como aprobadas.
+Estos comandos reproducen las comprobaciones de construcción y pruebas del
+[build #17 de Jenkins](#evidencia-del-build-17). Para las que acceden a la base
+de datos, inicia primero `make db-up`.
 
 | Control | Comando reproducible | Alcance | Resultado |
 | --- | --- | --- | --- |
-| Configuración Django | `uv run python manage.py check` | Settings, registro de apps y configuración del framework | Sin incidencias (27-07-2026) |
-| Migraciones | `uv run python manage.py makemigrations --check --dry-run` | Diferencias entre modelos y migraciones | Sin cambios pendientes (27-07-2026) |
-| Suite Python | `uv run pytest` | Dominio, aplicación, infraestructura, API e integración | 271 pruebas aprobadas (27-07-2026) |
-| Pagos con cobertura | `uv run pytest tests/pagos --cov=apps/ventas/pagos --cov-branch` | Solo `apps/ventas/pagos` | Resultado a registrar por commit |
-| Lint Python | `uv run ruff check .` | Reglas de `pyproject.toml` | Resultado a registrar por commit |
-| Formato Python | `uv run ruff format --check .` | Formato reproducible | Resultado a registrar por commit |
-| Pruebas cliente HTTP | `npm test` en `frontend/inventario` | Servicios JavaScript | 4 pruebas aprobadas (27-07-2026) |
-| Lint React | `npm run lint` en `frontend/inventario` | JavaScript, JSX y reglas de hooks | Aprobado (27-07-2026) |
-| Build SPA | `npm run build` en `frontend/inventario` | Compilación de producción Vite | Aprobado (27-07-2026) |
+| Django y OpenAPI | `make frontend-build django-check` | Configuración, migraciones y contrato de API | Sin incidencias ni migraciones pendientes |
+| Suite Python | `make reportes` | Dominio, aplicación, infraestructura, API e integración | 451 pruebas aprobadas · 86,60 % de cobertura |
+| Estilo Python | `make lint` | Reglas y formato de Ruff | Aprobado |
+| Pruebas del cliente HTTP | `make frontend-reportes` | Servicios JavaScript | 6 pruebas aprobadas |
+| Lint React | `npm --prefix frontend/inventario run lint` | JavaScript, JSX y hooks | Aprobado |
+| Build de la SPA | `make frontend-build` | Compilación de producción con Vite | Aprobado |
 
 `make reportes` exige la cobertura global del 85 % de `apps`, `config` y
 `scripts`, incluyendo ramas. `make quality` permite revisar Pagos de manera
@@ -1171,9 +1176,34 @@ después de instalar las dependencias; `make check` verifica que coincida.
 ## 15. Integración y entrega continua
 
 El job [`sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) lee el
-[`Jenkinsfile`](Jenkinsfile) desde Git. Jenkins prueba el ZIP en
+[`Jenkinsfile`](Jenkinsfile) desde Git y ejecuta el pipeline sin Docker.
+Jenkins prueba el ZIP en
 `http://127.0.0.1:18083` y, si todo pasa, publica la demo en
 [`http://127.0.0.1:8084/`](http://127.0.0.1:8084/).
+
+### Evidencia del build #17
+
+El [build #17](http://localhost:8080/job/sotfwareTextil/17/) terminó en
+**SUCCESS** en **1 min 48 s**. Se lanzó manualmente el 18/12/2026 (UTC−5)
+desde `feature/parcial3-entrega`, en el commit
+[`71fca85`](https://github.com/javierRock/SoftwareTextil/commit/71fca8561d400f599e053bcb42aa642b4bc49d04).
+
+[![Jenkins #17: checkout, 11 etapas del pipeline sin Docker y acciones finales en verde](docs/entrega-parcial3/capturas/jenkins-17-etapas.png)](docs/entrega-parcial3/capturas/jenkins-17-etapas.png)
+
+| Control | Resultado del build #17 |
+| --- | --- |
+| Pruebas | **614 resultados aprobados**, 0 fallidos y 0 omitidos: 451 de pytest, 6 de Node, 4 de Selenium y 153 aserciones de Newman. |
+| Calidad de código | **Quality Gate aprobado** y cobertura global de Python de **86,60 %** (mínimo: 85 %). |
+| Rendimiento | JMeter: **60 respuestas HTTP 200**, 0 errores, media de 63,47 ms y máximo de 241 ms. |
+| Seguridad | OWASP ZAP pasivo: **1 hallazgo informativo**, sin alertas bajas, medias ni altas. Jenkins archivó los informes HTML y JSON. |
+| Entrega | La SPA, su JavaScript y Swagger respondieron HTTP 200. Jenkins publicó `software-textil-1.0.0.zip` y su `.sha256`, comprobado con `sha256sum -c`. |
+
+[Tests del build](http://localhost:8080/job/sotfwareTextil/17/testReport/) ·
+[Artefactos del build](http://localhost:8080/job/sotfwareTextil/17/artifact/) ·
+[Swagger de la demo](http://127.0.0.1:8084/api/docs/).
+Estos enlaces locales se abren desde el equipo de Jenkins.
+Las [capturas del build #12](docs/entrega-parcial3/capturas/jenkins-12-etapas.png)
+se conservan como evidencia del flujo anterior.
 
 ### Etapas del pipeline
 
@@ -1195,20 +1225,10 @@ El job [`sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) lee el
 y detiene el entorno temporal incluso si falla una etapa. La demo conserva
 sus datos y permanece activa.
 
-El primer build registra `githubPush()` y el sondeo SCM de respaldo. Para
-ejecutar automáticamente por evento, GitHub debe poder alcanzar
-`/github-webhook/`; el sondeo no cuenta como evidencia de webhook. Consulta la
-[configuración de Jenkins, SonarQube y el servicio de demo](docs/refactoring/pipeline-jenkins.md#configuración-del-job).
-
-### Capturas de Jenkins
-
-El [build #12](http://localhost:8080/job/sotfwareTextil/12/) es evidencia del
-flujo anterior. Registró **612 resultados aprobados, 0 fallidos y 0 omitidos**.
-Para evaluar el flujo actual, usa una ejecución nueva y registra su SHA,
-causa de disparo, enlace a **Tests** y ZIP en **Artifacts**.
-
-[Vista de etapas del build #12](docs/entrega-parcial3/capturas/jenkins-12-etapas.png) ·
-[Reporte JUnit del build #12](docs/entrega-parcial3/capturas/jenkins-12-junit.png).
+El job registra `githubPush()` y el sondeo SCM de respaldo. Para acreditar el
+disparo por evento de la rúbrica, queda pendiente verificar una ejecución
+iniciada por el webhook `/github-webhook/`. Consulta la
+[configuración de Jenkins, SonarQube y la demo](docs/refactoring/pipeline-jenkins.md#configuración-del-job).
 
 Ejemplo de unitarias con `unittest.mock`: en [`test_salida_sin_stock_suficiente_no_persiste`](tests/inventario/test_servicio_inventario_mocks.py),
 pedir 11 unidades con 10 disponibles debe lanzar `StockInsuficienteError`. Los
@@ -1216,24 +1236,25 @@ mocks verifican que no se guarde stock ni movimiento; otro caso comprueba que
 una salida válida guarda ambos dentro de `transaction.atomic`.
 
 <a id="evaluacion"></a>
-## 16. Estados de ejecución
+## 16. Matriz de evaluación
 
-Los estados de ejecución y las métricas del SHA validado constan en el
-[registro público](docs/entrega-parcial3/README.md), junto con los reportes.
+La evidencia del pipeline actual corresponde al [build #17](#evidencia-del-build-17).
+Las ejecuciones anteriores y la trazabilidad del proyecto se conservan en el
+[registro de evaluación](docs/entrega-parcial3/README.md).
 
 | Criterio | Implementación | Evidencia | Pendiente |
 | --- | --- | --- | --- |
 | 1. Repositorio | Ramas, flujo bidireccional, documentación de dominio/arquitectura | [PR #233](https://github.com/javierRock/SoftwareTextil/pull/233), [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) y [flujo Git](#repositorio) | Promoción a `main` tras aprobación |
-| 2. Pipeline | Pipeline SCM, `githubPush()` y sondeo de respaldo | [Configuración del job](docs/refactoring/pipeline-jenkins.md#configuración-del-job) | Registrar un build disparado por push |
-| 3. Construcción | Lockfiles, Vite, distribución con manifiesto y SHA-256 | [Distribución](docs/entrega-parcial3/README.md#artefactos) | Adjuntar ZIP y checksum en la publicación |
-| 4. Análisis estático | Scanner desde Jenkins y Gate obligatorio | [Quality Gate](docs/entrega-parcial3/README.md#sonarqube) | Triage de deuda histórica |
-| 5. Unitarias | pytest, mocks, JUnit y Cobertura | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
-| 6. Funcionales | Selenium: login, catálogo, ingreso y stock bajo | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
-| 7. API | OpenAPI generado, Swagger y BDD Newman por módulo | [Contrato](docs/api/openapi.yaml) · [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
-| 8. Rendimiento | JMeter y verificación de 60 muestras `< 2000 ms` | [Rendimiento](docs/entrega-parcial3/README.md#rendimiento) | — |
-| 9. Seguridad | ZAP pasivo sobre la instancia temporal | [Plan ZAP](tests/security/zap.yaml) | Capturar HTML y JSON del build actual |
+| 2. Pipeline | Pipeline SCM, `githubPush()` y sondeo de respaldo | [Captura del build #17](#evidencia-del-build-17) | Registrar un build disparado por webhook |
+| 3. Construcción | Lockfiles, Vite, distribución con manifiesto y SHA-256 | [ZIP y checksum](http://localhost:8080/job/sotfwareTextil/17/artifact/dist/) | — |
+| 4. Análisis estático | Scanner desde Jenkins y Gate obligatorio | [Resultado del Gate](http://localhost:8080/job/sotfwareTextil/17/artifact/build/reports/sonar-gate.json) | — |
+| 5. Unitarias | pytest, mocks, JUnit y Cobertura | [Tests del build #17](http://localhost:8080/job/sotfwareTextil/17/testReport/) | — |
+| 6. Funcionales | Selenium: login, catálogo, ingreso y stock bajo | [JUnit de Selenium](http://localhost:8080/job/sotfwareTextil/17/artifact/build/reports/selenium-junit.xml) | — |
+| 7. API | OpenAPI generado, Swagger y BDD Newman por módulo | [Contrato](docs/api/openapi.yaml) · [Tests del build #17](http://localhost:8080/job/sotfwareTextil/17/testReport/) | — |
+| 8. Rendimiento | JMeter y verificación de 60 muestras `< 2000 ms` | [Reporte de JMeter](http://localhost:8080/job/sotfwareTextil/17/artifact/build/reports/jmeter-html/index.html) | — |
+| 9. Seguridad | ZAP pasivo sobre la instancia temporal | [Plan ZAP](tests/security/zap.yaml) · [Informes HTML y JSON](http://localhost:8080/job/sotfwareTextil/17/artifact/build/reports/zap/) | — |
 | 10. Gestión de cambios | Project, issues con responsables y listas de control; seguimiento Sonar → Project | [Trazabilidad](docs/entrega-parcial3/README.md#gestión-de-cambios) | Confirmar recepción de notificación por el equipo |
-| 11. Entrega | Despliegue automático del ZIP con Gunicorn y systemd: **1 de 2 puntos** de la rúbrica; el segundo requiere Docker. | [Configuración de la demo](docs/refactoring/pipeline-jenkins.md#demo-persistente) · [Notas v1.0.0](docs/entrega-parcial3/v1.0.0.md) | Verificar la demo y el ZIP archivado en el mismo build |
+| 11. Entrega | Despliegue automático del ZIP con Gunicorn y systemd: **1 de 2 puntos** de la rúbrica; el segundo requiere Docker. | [Demo](http://127.0.0.1:8084/) · [Verificación HTTP del build #17](http://localhost:8080/job/sotfwareTextil/17/artifact/build/reports/demo-deploy.txt) | — |
 
 <a id="demostracion"></a>
 ## 17. Orden de demostración
