@@ -161,11 +161,6 @@ pipeline {
                     set -euo pipefail
                     bash scripts/ci/deploy-demo.sh |& tee build/reports/demo-deploy.txt
                 '''.stripIndent().trim())
-            }
-        }
-        stage('Publicar entrega en Jenkins') {
-            when { expression { params.RUN_SONAR } }
-            steps {
                 archiveArtifacts artifacts: 'dist/*.zip,dist/*.zip.sha256', fingerprint: true
             }
         }
