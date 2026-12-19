@@ -1,32 +1,96 @@
 # Integración continua de SoftwareTextil en Jenkins
 
-El `Jenkinsfile` del [PR #46](https://github.com/javierRock/SoftwareTextil/pull/46) está preparado para un job Pipeline desde SCM que construya la rama `dev`. La [matriz](matriz.md) contiene los hallazgos por módulo, responsable, prioridad y estrategia. La [trazabilidad](trazabilidad.md) enlaza los issues, el Kanban y los commits.
+El [Jenkinsfile](../../Jenkinsfile) construye un ZIP, lo prueba en una instancia
+temporal y despliega la versión aprobada como demo persistente en el agente.
+El [README](../../README.md#cicd) explica las 11 etapas y sus reportes.
 
 ## Configuración del job
 
-- Usar **Pipeline script from SCM**, el repositorio `javierRock/SoftwareTextil` y la ruta `Jenkinsfile`. El job de evaluación lee `*/feature/parcial3-entrega`; el job de integración puede seguir `*/dev` después de aprobar el PR.
-- El agente Linux necesita Git, Docker Compose, uv, Python 3.11, Node compatible con Vite (véase `.node-version`), npm, Chromium/Chrome con ChromeDriver y SonarScanner CLI. Ejecutarlo en la misma máquina que [SonarQube local](http://127.0.0.1:9000/projects), o ajustar el parámetro `SONAR_HOST_URL`.
-- Usar los plugins de Pipeline declarativo, GitHub, Git, JUnit y Credentials Binding. Guardar el token del proyecto de CI en Jenkins como **Secret text** con ID `sonarqube-softwaretextil`.
-- El escaneo está activado de forma predeterminada. `SONAR_PROJECT_KEY` apunta a `softwaretextil-jenkins-validation`; el token debe tener permiso de análisis sobre esa clave. Para la comparación histórica utilizar el [proyecto separado](http://localhost:9000/dashboard?id=softwaretextil-refactoring-compare).
-- Ejecutar el job una vez para registrar `githubPush()` y `pollSCM('H/5 * * * *')`. En GitHub, si Jenkins es accesible desde fuera del agente, configurar un webhook Push hacia `https://<jenkins>/github-webhook/`. En Jenkins local basta el sondeo SCM.
+- En **Configurar → Pipeline** del job `sotfwareTextil`, selecciona
+  **Pipeline script from SCM** y **Git**. Usa **Repository URL**
+  `git@github.com:javierRock/SoftwareTextil.git`, la credencial SSH de GitHub
+  y **Script Path** `Jenkinsfile`.
+  En **Branches to build**, usa `*/dev` una vez publicado allí este cambio.
+  Si hay un **Refspec** personalizado de la rama anterior, déjalo vacío para
+  usar el predeterminado o actualízalo a la nueva rama.
+- Si Jenkins muestra `github.com port 22: Connection timed out`, el fallo
+  ocurre al descargar el código por SSH, antes de leer el `Jenkinsfile`.
+  Para conservar la URL SSH, configura el bloque `Host github.com` en
+  `~/.ssh/config` del usuario que ejecuta Jenkins con `HostName ssh.github.com`,
+  `Port 443` y `HostKeyAlias github.com`. Conserva su clave SSH existente.
+  `HostKeyAlias` usa la clave de servidor de GitHub ya verificada en `known_hosts`.
+  Comprueba la conexión con `git ls-remote origin` desde el repositorio.
+- Ejecuta el job en un único agente Linux preparado para la demo.
+  El staging usa `127.0.0.1:18083`.
+- El usuario del agente necesita Git, Bash, Make, `curl`, `jq`, `uv`, Python 3.11+,
+  [Node.js](../../.node-version) y npm, PostgreSQL 16+ (servidor y clientes),
+  Chromium/Chrome con ChromeDriver, Java y SonarScanner CLI. Si `pg_config`
+  no señala al directorio de binarios de PostgreSQL, define `PG_BINDIR`.
+- Instala Apache JMeter 5.6.3 y OWASP ZAP con Automation Framework
+  (validación local con ZAP 2.17.1). Pon `jmeter` y `zap.sh` en el `PATH` del
+  agente, o configura `JMETER_HOME` y `ZAP_BIN`, respectivamente. ZAP usa
+  `127.0.0.1:18084` para su proxy local.
+- Usa los plugins **Pipeline**, **Git**, **GitHub**, **JUnit**,
+  **Timestamper** y **Credentials Binding**. Jenkins ejecuta SonarScanner
+  en `http://127.0.0.1:9000` con la credencial *Secret text*
+  `sonarqube-softwaretextil`, autorizada para `softwaretextil-jenkins-validation`.
+  En la etapa siguiente, el script de Quality Gate consulta la API por el ID
+  del análisis de ese build. `RUN_SONAR=false` sirve para diagnóstico: omite
+  SonarQube, la demo y la publicación del ZIP.
+- Ejecuta el job una vez para registrar los disparadores. Para evidenciar el
+  evento de push, configura en GitHub un webhook a
+  `https://<jenkins>/github-webhook/` y verifica la causa del nuevo build.
+  Si Jenkins solo escucha en localhost, el sondeo SCM sigue disponible.
 
-## Etapas y evidencias
+## Demo persistente
 
-| Etapa | Verificación | Evidencia |
-| --- | --- | --- |
-| Construcción | Instala las dependencias bloqueadas y construye React con Vite. | Salida de Jenkins y distribución del frontend. |
-| PostgreSQL de pruebas | Levanta un proyecto Compose por ejecución y toma el puerto asignado por Docker. | Contenedor saludable. Jenkins retira el contenedor y el volumen de pruebas de esa ejecución al terminar. |
-| Pruebas automatizadas | Django verifica la configuración y las migraciones. Pytest y Node ejecutan sus suites. ESLint revisa el frontend. | JUnit de Python y Node, cobertura Python en XML y HTML, y LCOV del cliente HTTP. |
-| Distribución verificable | Recolecta estáticos, crea el ZIP y su SHA-256 y comprueba una copia extraída. | ZIP y checksum archivados en Jenkins. |
-| SonarQube y Quality Gate | Importa XML y LCOV y espera el resultado del Gate. Una falla del análisis o del Gate falla el job. | Consola de Jenkins y dashboard de SonarQube. |
-| Imagen Docker y Despliegue Docker | Construye una imagen por build y la reutiliza en un entorno efímero en un puerto libre de `127.0.0.1`. | `docker-deploy.txt` con imagen, puerto y comprobaciones de la SPA. |
-| API y Selenium | Repite los escenarios REST y los flujos de navegador sobre la aplicación desplegada. | `build/reports/*junit.xml` |
-| Rendimiento | 20 hilos, 10 segundos de rampa, 60 muestras HTTP 200 en menos de 2 s. | `build/reports/jmeter.jtl` y `build/reports/jmeter-html/` |
-| Seguridad | Baseline pasivo de ZAP contra la aplicación efímera del job. | `build/reports/zap/` |
+Prepara una vez una base exclusiva en el PostgreSQL del sistema:
 
-Las etapas ejecutan la construcción y las pruebas una sola vez. La distribución se archiva como evidencia de construcción. `make check` sigue disponible como verificación estricta de Ruff. [Configuración del scanner y del Quality Gate](https://docs.sonarsource.com/sonarqube-server/2025.2/analyzing-source-code/ci-integration/overview).
+```bash
+sudo -u postgres createuser --pwprompt softwaretextil_demo
+sudo -u postgres createdb -O softwaretextil_demo softwaretextil_demo
+```
 
-Para obtener el antes y el después, sigue la [guía de reproducción](ejecucion-local.md). Guarda la evidencia del análisis de `dev` antes de enviar el análisis posterior a la misma clave.
+Desde un checkout, como el usuario Linux que ejecuta el agente:
+
+```bash
+install -d -m 700 ~/.local/share/softwaretextil-demo
+mkdir -p ~/.config/systemd/user
+install -m 644 scripts/ci/softwaretextil-demo.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable softwaretextil-demo.service
+```
+
+Si el usuario del agente no inicia sesión, un administrador habilita
+`loginctl enable-linger <usuario-del-agente>` para que systemd de usuario
+permanezca activo. El agente debe poder ejecutar `systemctl --user`.
+
+Guarda estas variables en `~/.local/share/softwaretextil-demo/.env`,
+con permisos `600`. Usa la contraseña anterior y genera una clave estable para
+Django (por ejemplo, con `uv run python -c 'import secrets; print(secrets.token_urlsafe(48))'`).
+
+```dotenv
+DB_NAME=softwaretextil_demo
+DB_USER=softwaretextil_demo
+DB_PASSWORD=<contraseña de la base demo>
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DJANGO_SECRET_KEY=<clave generada>
+```
+
+Jenkins instala el ZIP, migra la base y siembra los datos solo la primera
+vez. Reinicia el servicio y comprueba la app, sus estáticos y Swagger en
+`http://127.0.0.1:8084/`. Si falla el arranque, intenta volver al código
+anterior; las migraciones aplicadas no se revierten automáticamente.
+Para consultar el servicio usa `systemctl --user status softwaretextil-demo`
+y `journalctl --user -u softwaretextil-demo -n 50`.
+
+## Evidencia de un build
+
+En **Stages** comprueba el orden y el Quality Gate; en **Tests**, los JUnit;
+en **Artifacts**, los reportes, el ZIP y su checksum. `git-sha.txt` identifica
+el commit. La [guía de reproducción local](ejecucion-local.md) sirve para la
+comparación histórica de SonarQube.
 
 
 ## Ejecución verificada el 23 de noviembre de 2026

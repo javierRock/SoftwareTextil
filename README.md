@@ -935,9 +935,9 @@ Cada PR debe enlazar el ticket, describir comportamiento y pruebas, ser revisado
 <a id="instalacion"></a>
 ## 10. Instalación y ejecución
 
-### Demostración en vivo con Docker
+### Demostración local
 
-Desde la raíz del repositorio, con GNU Make, Docker Compose, curl y OpenSSL:
+En Linux, instala Git, GNU Make, `uv` con Python 3.11+, Node.js (versión de referencia en [`.node-version`](.node-version)), npm, PostgreSQL 16 o posterior y `curl`. Ejecuta como usuario normal desde la raíz:
 
 ```bash
 make
@@ -948,11 +948,10 @@ Entra como `admin` con `Zuren2026!`. Para la exposición: abre el catálogo,
 registra un ingreso para `ZR-01-M` en **Movimientos** y verifica la alerta de
 `ZR-01-L` en **Stock bajo**.
 
-`make` ejecuta el mismo objetivo que `make demo`: construye la imagen y arranca
-PostgreSQL, ejecuta migraciones,
-comprueba la SPA y Swagger por HTTP y carga los [usuarios demo](#usuarios-de-demostración).
-Cada clon usa un proyecto Compose propio, con volúmenes y credenciales locales.
-No requiere instalar Python ni Node en el host.
+`make` equivale a `make demo`: instala las dependencias, compila React,
+inicia PostgreSQL y Gunicorn, aplica migraciones y carga los
+[usuarios demo](#usuarios-de-demostración). PostgreSQL conserva los datos en
+`.local/` y solo escucha en un socket privado del usuario.
 
 | Comando | Uso |
 | --- | --- |
@@ -960,7 +959,7 @@ No requiere instalar Python ni Node en el host.
 | `make run` | Arranca sin cargar ni restaurar los datos demo. |
 | `make status` / `make logs` | Consulta servicios y diagnóstico de Gunicorn y PostgreSQL. |
 | `make demo-url` | Recupera las URLs del entorno activo. |
-| `make stop` | Detiene los contenedores y conserva los volúmenes. |
+| `make stop` | Detiene Gunicorn y PostgreSQL de la demo y conserva los datos. |
 
 `make` y `make demo` restablecen el catálogo, el stock y los usuarios de ejemplo
 cada vez. `make help` lista todos los objetivos. Puedes usar
@@ -968,14 +967,12 @@ cada vez. `make help` lista todos los objetivos. Puedes usar
 puerto distinto para una segunda instancia; usa el mismo `DEMO_PROJECT` en
 `make status`, `make logs` y `make stop` para gestionarla.
 
-### Requisitos para desarrollo sin contenedor web
-
-- Git.
-- Python 3.11 o superior y [`uv`](https://docs.astral.sh/uv/).
-- Docker con Docker Compose para PostgreSQL 16.
-- Node.js compatible con Vite 7 y `npm` con soporte para `npm ci`.
-
 ### Backend y base de datos
+
+Si desarrollas contra el servicio PostgreSQL del sistema, crea una base propia
+con `sudo -u postgres createuser --pwprompt software_textil` y
+`sudo -u postgres createdb -O software_textil software_textil`. Luego copia el
+ejemplo y escribe en `.env` la contraseña que elegiste:
 
 ```bash
 git clone https://github.com/javierRock/SoftwareTextil.git
@@ -983,12 +980,12 @@ cd SoftwareTextil
 git switch dev
 cp .env.example .env
 uv sync --locked
-docker compose up -d --wait db
 uv run --locked python manage.py migrate
 uv run --locked python manage.py sembrar_demo
 ```
 
-`.env.example` apunta por defecto a `software_textil`, usuario `postgres`, contraseña `postgres`, host `localhost` y puerto `5432`. Estas credenciales son exclusivamente locales; deben sustituirse junto con `DJANGO_SECRET_KEY` en cualquier entorno no local.
+`.env.example` apunta a la base y al usuario `software_textil` en `localhost:5432`.
+La demostración de `make` y la base de pruebas se administran aparte.
 
 ### Frontend SPA
 
@@ -1028,7 +1025,7 @@ Vite queda en `http://127.0.0.1:5173/` y redirige `/api` y `/media` a Django.
 Para producción, configura una clave estable y aleatoria, credenciales propias
 de PostgreSQL, el dominio de `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` si aplica y
 `DJANGO_LOCAL_HTTP=0`. Publica la aplicación detrás de un proxy HTTPS que
-establezca `X-Forwarded-Proto` y sirva `/media/` desde el volumen `media`.
+establezca `X-Forwarded-Proto` y sirva `/media/` desde el directorio de archivos persistentes.
 La carga de datos demo es un paso separado de la inicialización.
 
 ### Validación de instalación
@@ -1097,7 +1094,7 @@ La suite usa `DJANGO_SETTINGS_MODULE = "config.settings.dev"` y el backend confi
 | Python 3.11+ | Dominio y backend | `pyproject.toml` |
 | Django 5+ | Aplicación web, configuración, ORM y migraciones | `pyproject.toml`, `config/` |
 | Django REST Framework 3.15+ | API, serializers, ViewSets y permisos | `pyproject.toml` |
-| PostgreSQL 16 | Persistencia relacional y concurrencia | `docker-compose.yml` |
+| PostgreSQL 16+ | Persistencia relacional y concurrencia | `config/settings/base.py` |
 | React 19 | SPA declarativa por componentes | `frontend/inventario/package.json` |
 | React Router 7 | Rutas públicas/protegidas y navegación SPA | `frontend/inventario/src/App.jsx` |
 | Vite 7 | Desarrollo y build del frontend | `frontend/inventario/package.json` |
@@ -1105,7 +1102,7 @@ La suite usa `DJANGO_SETTINGS_MODULE = "config.settings.dev"` y el backend confi
 | pytest / pytest-django / pytest-cov | Pruebas y cobertura localizada | `pyproject.toml`, `tests/`, `apps/*/tests/` |
 | Ruff | PEP 8, lint de errores/seguridad y formato | `pyproject.toml` |
 | ESLint | Calidad de JavaScript, JSX y hooks | `frontend/inventario/eslint.config.js` |
-| Docker Compose | PostgreSQL local reproducible | `docker-compose.yml` |
+| Gunicorn y systemd | Servidor web y servicio local de la demo de Jenkins | `scripts/ci/softwaretextil-demo.service` |
 | Mermaid | Diagramas *as-built* versionados como texto | `README.md` |
 | StarUML | Evidencia UML histórica | `assets/figuras_uml/`, `assets/starUML_codigo/` |
 | Jira | Planificación y seguimiento SDGT | tablero enlazado en este README |
@@ -1173,51 +1170,45 @@ después de instalar las dependencias; `make check` verifica que coincida.
 <a id="cicd"></a>
 ## 15. Integración y entrega continua
 
+El job [`sotfwareTextil`](http://localhost:8080/job/sotfwareTextil/) lee el
+[`Jenkinsfile`](Jenkinsfile) desde Git. Jenkins prueba el ZIP en
+`http://127.0.0.1:18083` y, si todo pasa, publica la demo en
+[`http://127.0.0.1:8084/`](http://127.0.0.1:8084/).
+
+### Etapas del pipeline
+
+| # | Etapa | Herramienta / Artefacto | Descripción | Si falla |
+| --- | --- | --- | --- | --- |
+| 1 | Construcción (uv y Vite) | `uv.lock`, `package-lock.json`, ZIP y SHA-256 | Instala las dependencias, compila React, recolecta estáticos y verifica el ZIP extraído. | Se detiene. |
+| 2 | Pruebas unitarias y cobertura | pytest, Node, JUnit, XML y LCOV | Inicia PostgreSQL de pruebas, ejecuta unitarias con mocks e integración y valida Ruff, ESLint y OpenAPI. | Se detiene y guarda los reportes disponibles. |
+| 3 | Análisis SonarQube | SonarScanner y `sonar-project.properties` | Envía el análisis del commit y la cobertura Python y JavaScript. | Se detiene. |
+| 4 | Quality Gate | API de SonarQube · `sonar-gate.json` | Espera hasta cinco minutos el resultado del análisis de este build. | Se detiene ante un rechazo o tiempo agotado. |
+| 5 | Entorno temporal de pruebas | Gunicorn y PostgreSQL | Arranca el ZIP en loopback con una base nueva, aplica migraciones y carga datos demo. | Se detiene y conserva el log. |
+| 6 | Rendimiento (JMeter) | `jmeter.jtl` y reporte HTML | El [verificador](tests/performance/verificar_jtl.py) exige 60 respuestas HTTP 200 de menos de 2 s cada una. | Se detiene. |
+| 7 | Pruebas funcionales (Selenium) | Chromium y `selenium-junit.xml` | Recorre login, catálogo, registro de ingreso y alerta de stock bajo. | Se detiene y publica JUnit. |
+| 8 | Pruebas de API (Postman/Newman) | Seis colecciones y sus JUnit | Comprueba códigos HTTP, tiempos y reglas de negocio. | Termina las colecciones y falla si alguna no aprueba. |
+| 9 | Seguridad (OWASP ZAP) | [Plan pasivo](tests/security/zap.yaml) y reportes HTML/JSON | Revisa la aplicación temporal con reglas pasivas. | Se detiene si hay una alerta alta o falla la revisión. |
+| 10 | Desplegar demo | Gunicorn, `systemd` y `demo-deploy.txt` | Publica el ZIP en el servicio local, con su propia base. Verifica la SPA, sus estáticos y Swagger por HTTP. | Se detiene antes de publicar el artefacto. |
+| 11 | Publicar entrega en Jenkins | ZIP y `.sha256` con huella digital | Archiva los archivos en **Artifacts** del build. | Falla la publicación; la demo sigue activa. |
+
+**Post Actions** publica los resultados en **Tests**, archiva `build/reports/`
+y detiene el entorno temporal incluso si falla una etapa. La demo conserva
+sus datos y permanece activa.
+
+El primer build registra `githubPush()` y el sondeo SCM de respaldo. Para
+ejecutar automáticamente por evento, GitHub debe poder alcanzar
+`/github-webhook/`; el sondeo no cuenta como evidencia de webhook. Consulta la
+[configuración de Jenkins, SonarQube y el servicio de demo](docs/refactoring/pipeline-jenkins.md#configuración-del-job).
+
 ### Capturas de Jenkins
 
-El [build #12](http://localhost:8080/job/sotfwareTextil/12/) revalidó
-manualmente el [mismo commit `f7b9100`](https://github.com/javierRock/SoftwareTextil/commit/f7b910024acf4889efcf3b6a04104b42bfc09b26)
-que el [build #11 disparado por sondeo](docs/entrega-parcial3/README.md#jenkins).
-Terminó en **SUCCESS**, con todas las etapas en verde y los reportes archivados.
+El [build #12](http://localhost:8080/job/sotfwareTextil/12/) es evidencia del
+flujo anterior. Registró **612 resultados aprobados, 0 fallidos y 0 omitidos**.
+Para evaluar el flujo actual, usa una ejecución nueva y registra su SHA,
+causa de disparo, enlace a **Tests** y ZIP en **Artifacts**.
 
-[![Jenkins #12: todas las etapas en verde, incluidas SonarQube, Newman, Selenium, JMeter, ZAP y el archivo de reportes](docs/entrega-parcial3/capturas/jenkins-12-etapas.png)](docs/entrega-parcial3/capturas/jenkins-12-etapas.png)
-
-El [reporte JUnit](http://localhost:8080/job/sotfwareTextil/12/testReport/)
-registró **612 resultados aprobados, 0 fallidos y 0 omitidos**: 449 de pytest,
-6 de Node, 4 de Selenium y 153 aserciones de Newman.
-
-[![Reporte JUnit de Jenkins #12 con los 612 resultados aprobados](docs/entrega-parcial3/capturas/jenkins-12-junit.png)](docs/entrega-parcial3/capturas/jenkins-12-junit.png)
-
-### Etapas y reportes
-
-| Etapa | Implementación y reportes archivados |
-| --- | --- |
-| Preparar código | `checkout scm`, limpieza de salidas anteriores y registro en `git-sha.txt` |
-| Construcción → PostgreSQL de pruebas | `uv sync --locked`, `npm ci --ignore-scripts`, `npm run build` y `compose.quality.yml` |
-| Pruebas automatizadas | Ruff, Django/migraciones/OpenAPI, ESLint, `junit.xml`, `node-junit.xml`, `coverage.xml`, `coverage-html/` y `frontend-lcov.info`; mínimo Python del 85 % |
-| SonarQube y Quality Gate | Analiza el SHA registrado; importa Cobertura y LCOV y espera el Gate. Archiva `sonar-task.txt` y `sonar-scanner.log` |
-| Distribución verificable | Django recolecta los estáticos y los módulos de empaquetado y verificación generan y comprueban el ZIP, su manifiesto y su checksum |
-| Imagen Docker → Despliegue Docker | Compose reutiliza `softwaretextil:<número>` en un puerto de loopback asignado por Docker. Los HTTP 200 quedan en `docker-deploy.txt` |
-| Pruebas de API (Newman) | Newman 6.2.2; seis `newman-*-junit.xml` con estado HTTP, tiempo menor a 2 s y aserciones de negocio |
-| Pruebas funcionales (Selenium) | `pytest -m funcional` con Chromium y ChromeDriver; `selenium-junit.xml` de los cuatro flujos |
-| Rendimiento (JMeter) | JMeter 5.5; `jmeter.jtl` y `jmeter-html/index.html`; 60 muestras HTTP 200 y cada una por debajo de 2 s |
-| Seguridad (OWASP ZAP) | Baseline **pasivo** de OWASP ZAP; `zap/zap.html` y `zap/zap.json`. Los avisos se informan y los errores de ejecución fallan la etapa |
-| Post y limpieza | Publica JUnit; archiva `build/reports/**`; elimina contenedores y volúmenes de la ejecución. La imagen queda etiquetada localmente |
-
-El primer build registra los disparadores. **Manual**: «Build with Parameters»;
-**sondeo SCM**: `pollSCM('H/5 * * * *')` detecta un push; **evento**: `githubPush()`
-requiere un webhook Push desde GitHub a `/github-webhook/`. El Jenkins de la
-entrega escucha en localhost; el webhook queda pendiente.
-
-Con Compose y los datos demo levantados, puedes repetir la parte funcional:
-
-```bash
-for modulo in usuarios catalogo inventario pedidos pagos despachos; do
-  npx --yes newman@6.2.2 run "tests/api/postman/$modulo.postman_collection.json" \
-    -e tests/api/postman/local.postman_environment.json || exit 1
-done
-BASE_URL=http://127.0.0.1:8083 uv run --locked pytest -m funcional
-```
+[Vista de etapas del build #12](docs/entrega-parcial3/capturas/jenkins-12-etapas.png) ·
+[Reporte JUnit del build #12](docs/entrega-parcial3/capturas/jenkins-12-junit.png).
 
 Ejemplo de unitarias con `unittest.mock`: en [`test_salida_sin_stock_suficiente_no_persiste`](tests/inventario/test_servicio_inventario_mocks.py),
 pedir 11 unidades con 10 disponibles debe lanzar `StockInsuficienteError`. Los
@@ -1225,7 +1216,7 @@ mocks verifican que no se guarde stock ni movimiento; otro caso comprueba que
 una salida válida guarda ambos dentro de `transaction.atomic`.
 
 <a id="evaluacion"></a>
-## 16. Estados de Ejecucion
+## 16. Estados de ejecución
 
 Los estados de ejecución y las métricas del SHA validado constan en el
 [registro público](docs/entrega-parcial3/README.md), junto con los reportes.
@@ -1233,14 +1224,21 @@ Los estados de ejecución y las métricas del SHA validado constan en el
 | Criterio | Implementación | Evidencia | Pendiente |
 | --- | --- | --- | --- |
 | 1. Repositorio | Ramas, flujo bidireccional, documentación de dominio/arquitectura | [PR #233](https://github.com/javierRock/SoftwareTextil/pull/233), [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) y [flujo Git](#repositorio) | Promoción a `main` tras aprobación |
-| 2. Pipeline | Pipeline SCM, lectura de SHA y `pollSCM` | [Causas de ejecución](docs/entrega-parcial3/README.md#jenkins) | Webhook accesible y autorizado |
+| 2. Pipeline | Pipeline SCM, `githubPush()` y sondeo de respaldo | [Configuración del job](docs/refactoring/pipeline-jenkins.md#configuración-del-job) | Registrar un build disparado por push |
 | 3. Construcción | Lockfiles, Vite, distribución con manifiesto y SHA-256 | [Distribución](docs/entrega-parcial3/README.md#artefactos) | Adjuntar ZIP y checksum en la publicación |
 | 4. Análisis estático | Scanner desde Jenkins y Gate obligatorio | [Quality Gate](docs/entrega-parcial3/README.md#sonarqube) | Triage de deuda histórica |
 | 5. Unitarias | pytest, mocks, JUnit y Cobertura | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
 | 6. Funcionales | Selenium: login, catálogo, ingreso y stock bajo | [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
 | 7. API | OpenAPI generado, Swagger y BDD Newman por módulo | [Contrato](docs/api/openapi.yaml) · [Pruebas y métricas](docs/entrega-parcial3/README.md#pruebas) | — |
 | 8. Rendimiento | JMeter y verificación de 60 muestras `< 2000 ms` | [Rendimiento](docs/entrega-parcial3/README.md#rendimiento) | — |
-| 9. Seguridad | ZAP baseline pasivo sobre Compose local | [Seguridad](docs/entrega-parcial3/README.md#seguridad) | Triage de avisos detallados en el registro |
+| 9. Seguridad | ZAP pasivo sobre la instancia temporal | [Plan ZAP](tests/security/zap.yaml) | Capturar HTML y JSON del build actual |
 | 10. Gestión de cambios | Project, issues con responsables y listas de control; seguimiento Sonar → Project | [Trazabilidad](docs/entrega-parcial3/README.md#gestión-de-cambios) | Confirmar recepción de notificación por el equipo |
-| 11. Entrega | Imagen por build, despliegue Compose, verificación HTTP y notas | [Artefactos](docs/entrega-parcial3/README.md#artefactos) · [Notas v1.0.0](docs/entrega-parcial3/v1.0.0.md) | Fusión y publicación tras aprobación |
+| 11. Entrega | Despliegue automático del ZIP con Gunicorn y systemd: **1 de 2 puntos** de la rúbrica; el segundo requiere Docker. | [Configuración de la demo](docs/refactoring/pipeline-jenkins.md#demo-persistente) · [Notas v1.0.0](docs/entrega-parcial3/v1.0.0.md) | Verificar la demo y el ZIP archivado en el mismo build |
+
+<a id="demostracion"></a>
+## 17. Orden de demostración
+
+1. Abre **Stages** del job y muestra el commit y la causa del build.
+2. Revisa **Tests**, el Quality Gate y los informes de JMeter y ZAP en **Artifacts**.
+3. Abre la [demo](http://127.0.0.1:8084/) y [Swagger](http://127.0.0.1:8084/api/docs/) después de que el build termine. Descarga el ZIP y su `.sha256` del mismo build.
 

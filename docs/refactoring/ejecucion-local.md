@@ -18,10 +18,13 @@ cp "$SONAR_COPIAS/despues/sonar-project.properties" "$SONAR_COPIAS/antes/"
 
 Configura la misma clave y el mismo nombre de proyecto en ambos archivos `sonar-project.properties`. Usa la misma configuración de exclusiones y los mismos perfiles de calidad para los dos análisis. El proyecto de comparación usa **Previous version** como definición de código nuevo.
 
-Levanta PostgreSQL aislado desde una de las copias. Si el puerto 55432 está ocupado, elige otro puerto y úsalo también para pytest.
+Desde un checkout actual, levanta PostgreSQL aislado y exporta el socket
+para compartir esa conexión con las dos copias de la comparación:
 
 ```bash
-docker compose -p textil-quality -f "$SONAR_COPIAS/despues/compose.quality.yml" up -d --wait db
+make db-up
+export DB_HOST="$(cat .local/softwaretextil-quality/socket)"
+export DB_USER="$(id -un)" DB_NAME=software_textil_quality DB_PORT=5432 DB_PASSWORD=
 ```
 
 Genera la cobertura en cada copia con Python 3.11 y Node 22.14.0. Ejecuta lo siguiente desde la raíz de cada una.
@@ -29,7 +32,7 @@ Genera la cobertura en cada copia con Python 3.11 y Node 22.14.0. Ejecuta lo sig
 ```bash
 mkdir -p build/reports
 uv sync --frozen
-DB_PORT=55432 DB_NAME=software_textil_quality uv run --no-sync pytest --cov=apps --cov-report=xml:build/reports/coverage.xml
+uv run --no-sync pytest --cov=apps --cov-report=xml:build/reports/coverage.xml
 python3 - <<'PY'
 from pathlib import Path
 import xml.etree.ElementTree as ET

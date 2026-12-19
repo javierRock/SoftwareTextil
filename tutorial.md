@@ -22,7 +22,7 @@ distribución ZIP que requiere Python, sus dependencias y PostgreSQL.
 | Vite | Compila React, CSS y HTML en `frontend/inventario/dist`. |
 | Django | Comprueba configuración/migraciones y ejecuta `collectstatic`. |
 | Ruff y pytest | Análisis estático, formato y pruebas Python. |
-| Docker Compose | Prepara PostgreSQL 16 para las pruebas que requieren su semántica. |
+| PostgreSQL | `make db-up` prepara un clúster nativo aislado para las pruebas. |
 | Python estándar | Genera ZIP, manifiesto y SHA-256 sin añadir otra dependencia. |
 
 Maven y CMake son alternativas adecuadas para Java o C/C++; en este proyecto
@@ -39,16 +39,15 @@ x86_64) el 16-09-2026. Versiones observadas:
 - Node 26.7.0 y npm 12.0.2. El repositorio fija Node 22.14.0 como versión de
   referencia; ambas satisfacen Vite 7 (`^20.19.0 || >=22.12.0`).
 - Vite 7.3.6 resuelto por `package-lock.json`.
-- Docker 29.7.2 y Docker Compose 5.5.0; el daemon no estuvo disponible durante
-  la verificación final.
+- La [guía actual de Jenkins](docs/refactoring/pipeline-jenkins.md) describe
+  la configuración nativa del entorno de pruebas y de la demo.
 
 ## 4. Instalación y configuración en Arch Linux
 
 Instalar las herramientas del sistema:
 
 ```bash
-sudo pacman -S --needed git make nodejs npm docker docker-compose unzip
-sudo systemctl enable --now docker
+sudo pacman -S --needed git make nodejs npm postgresql unzip curl
 ```
 
 Instalar uv y Python 3.11:
@@ -73,7 +72,7 @@ make prerequisites
 ```bash
 git clone https://github.com/javierRock/SoftwareTextil.git
 cd SoftwareTextil
-git switch build-automation
+git switch dev
 ```
 
 Todos los comandos restantes, salvo los que incluyen un `cd` explícito, se
@@ -81,26 +80,17 @@ ejecutan desde `SoftwareTextil/`.
 
 ## 6. Variables de entorno y PostgreSQL
 
-Crear una configuración local sin versionar secretos:
+Inicia la base aislada que usan `make test`, `make reportes` y `make build`:
 
 ```bash
-cp .env.example .env
-```
-
-El ejemplo define `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` y
-`DJANGO_SECRET_KEY`. Sus valores son solo para desarrollo. El usuario de
-PostgreSQL necesita permiso para crear la base temporal usada por pytest-django.
-
-Iniciar la base y esperar su healthcheck:
-
-```bash
-docker compose up -d --wait db
-docker compose ps
+make db-up
 ```
 
 El build no ejecuta `migrate` ni genera migraciones. `makemigrations --check
 --dry-run` solo detecta diferencias. Para ejecutar la aplicación por primera
-vez se preparan las tablas de manera explícita:
+vez se preparan las tablas de manera explícita. Usa `make demo` o sigue la
+[configuración de la base de desarrollo](README.md#backend-y-base-de-datos) antes
+de ejecutar `migrate` manualmente:
 
 ```bash
 uv run python manage.py migrate
@@ -109,7 +99,7 @@ uv run python manage.py migrate
 ## 7. Modelo de construcción
 
 Los metadatos `[project]` de `pyproject.toml` definen `software-textil` versión
-`0.1.0`. `[tool.software-textil.release]` define ZIP, directorio `dist/` y una
+`1.0.0`. `[tool.software-textil.release]` define ZIP, directorio `dist/` y una
 lista explícita de entradas. No se añadió un `build-system` porque `[tool.uv]
 package = false` y no se promete un wheel instalable.
 
@@ -155,16 +145,16 @@ completado antes.
 Una construcción completa crea:
 
 ```text
-dist/software-textil-0.1.0.zip
-dist/software-textil-0.1.0.zip.sha256
+dist/software-textil-1.0.0.zip
+dist/software-textil-1.0.0.zip.sha256
 ```
 
 Comprobar integridad e inventario:
 
 ```bash
 cd dist
-sha256sum -c software-textil-0.1.0.zip.sha256
-unzip -l software-textil-0.1.0.zip
+sha256sum -c software-textil-1.0.0.zip.sha256
+unzip -l software-textil-1.0.0.zip
 cd ..
 ```
 
@@ -180,9 +170,9 @@ El ZIP ya contiene el frontend construido; Node no es necesario para ejecutarlo.
 
 ```bash
 mkdir -p /tmp/software-textil-release
-unzip dist/software-textil-0.1.0.zip -d /tmp/software-textil-release
+unzip dist/software-textil-1.0.0.zip -d /tmp/software-textil-release
 cd /tmp/software-textil-release
-cp .env.example .env
+cp .env.example .env  # ajustar a la base de desarrollo ya creada
 uv sync --locked --no-dev
 uv run --locked --no-dev python manage.py check --settings=config.settings.build
 uv run python manage.py migrate
@@ -200,13 +190,13 @@ make clean
 make build
 ```
 
-`clean` elimina solo `build/`, `frontend/inventario/dist/` y `dist/`; no toca
-bases, volúmenes, archivos del usuario ni cambios Git.
+`clean` elimina solo `build/`, `frontend/inventario/dist/` y `dist/`. Ejecuta
+`make db-down` cuando termines de usar PostgreSQL de pruebas.
 
-- **Docker daemon no disponible:** iniciar `docker.service` y repetir `docker
-  compose up -d --wait db`.
-- **Base `software_textil` inexistente:** comprobar variables de `.env` y que
-  el contenedor esté saludable.
+- **PostgreSQL no disponible:** verifica que `pg_config --bindir` apunte a una
+  instalación que incluya `initdb` y `pg_ctl`, o configura `PG_BINDIR`.
+- **Base `software_textil` inexistente:** comprueba la configuración de `.env`
+  y que la base de desarrollo exista en el servidor nativo.
 - **Vite rechaza Node:** usar una versión que satisfaga `^20.19.0 || >=22.12.0`.
 - **Ruff detiene el build:** corregir los errores reportados; no se deben omitir
   reglas ni reducir controles para obtener un resultado verde.
@@ -217,16 +207,16 @@ bases, volúmenes, archivos del usuario ni cambios Git.
 
 ## 12. Archivos y documentación oficial
 
-- [Makefile](../../Makefile)
-- [Configuración Python y release](../../pyproject.toml)
-- [Configuración Vite](../../frontend/inventario/vite.config.js)
-- [Settings de construcción](../../config/settings/build.py)
-- [Empaquetador](../../scripts/package_release.py)
-- [Verificador](../../scripts/verify_release.py)
-- [Evidencias](evidencias.md)
+- [Makefile](Makefile)
+- [Configuración Python y release](pyproject.toml)
+- [Configuración Vite](frontend/inventario/vite.config.js)
+- [Settings de construcción](config/settings/build.py)
+- [Empaquetador](scripts/package_release.py)
+- [Verificador](scripts/verify_release.py)
+- [Evidencias](docs/build-automation/evidencias.md)
 - [GNU Make](https://www.gnu.org/software/make/manual/)
 - [uv: proyectos y sincronización](https://docs.astral.sh/uv/concepts/projects/sync/)
 - [npm ci](https://docs.npmjs.com/cli/commands/npm-ci)
 - [Vite: build de producción](https://vite.dev/guide/build.html)
 - [Django: archivos estáticos](https://docs.djangoproject.com/en/5.2/howto/static-files/)
-- [Docker Compose](https://docs.docker.com/compose/)
+- [PostgreSQL: `pg_ctl`](https://www.postgresql.org/docs/current/app-pg-ctl.html)

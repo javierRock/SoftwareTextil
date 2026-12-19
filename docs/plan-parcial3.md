@@ -1,5 +1,8 @@
 # Plan de trabajo — Parcial 3 (Proyecto Final) + Práctica 8 · SoftwareTextil
 
+> Plan histórico de la primera entrega. La instalación y el pipeline vigentes
+> están en el [README de SoftwareTextil](../README.md#cicd).
+
 > **Base del plan:** rama `refactor/code-quality` (PR #46, último commit `1a27eb1`).
 > Todo el trabajo nuevo parte de esa rama ya integrada en `dev`.
 

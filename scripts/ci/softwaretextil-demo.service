@@ -1,0 +1,15 @@
+[Unit]
+Description=SoftwareTextil — demo aprobada por Jenkins
+
+[Service]
+Type=notify
+WorkingDirectory=%h/.local/share/softwaretextil-demo/current
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=DJANGO_LOCAL_HTTP=1
+Environment=ALLOWED_HOSTS=127.0.0.1,localhost
+ExecStart=%h/.local/share/softwaretextil-demo/current/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8084 --workers 2
+Restart=on-failure
+TimeoutStartSec=30
+
+[Install]
+WantedBy=default.target

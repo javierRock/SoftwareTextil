@@ -1,5 +1,8 @@
 # Revisión profunda de calidad y automatización
 
+Este documento conserva la revisión de `testing-automation`. Para reproducir
+las pruebas en la rama actual, usa [la guía de automatización](README.md).
+
 ## Alcance revisado
 
 Se revisaron la estructura DDD, configuración de pruebas, dependencias, base de datos de integración, suite Python, módulo de pagos, Kanban y evidencias del flujo de calidad.

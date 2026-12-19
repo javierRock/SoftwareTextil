@@ -11,7 +11,7 @@ uv sync --locked --python 3.11
 make quality
 ```
 
-`make quality` levanta un PostgreSQL aislado con `compose.quality.yml`, ejecuta la suite con `pytest`, mide cobertura de ramas con `pytest-cov` y escribe los reportes JUnit/XML en `build/reports/`. El umbral mínimo configurado es 85%. Al terminar, se puede detener la base con `make db-down`.
+`make quality` inicia PostgreSQL nativo de pruebas, aislado en un socket privado, ejecuta la suite con `pytest`, mide cobertura de ramas con `pytest-cov` y escribe los reportes JUnit/XML en `build/reports/`. El umbral mínimo es 85 %. Al terminar, ejecuta `make db-down`.
 
 ## Entregables
 

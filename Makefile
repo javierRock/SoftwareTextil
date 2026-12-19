@@ -3,8 +3,6 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := demo
 .NOTPARALLEL:
 
-DOCKER ?= docker
-COMPOSE ?= $(DOCKER) compose
 FRONTEND_DIR := frontend/inventario
 BUILD_SETTINGS := config.settings.build
 DEV_SETTINGS := config.settings.dev
@@ -14,32 +12,26 @@ DJANGO_BUILD := DJANGO_SETTINGS_MODULE=$(BUILD_SETTINGS) $(PYTHON) manage.py
 NPM := npm --prefix $(FRONTEND_DIR)
 REPORT_DIR := build/reports
 
+POSTGRES := bash scripts/postgres-local.sh
+APP := bash scripts/serve-local.sh
 QUALITY_PROJECT ?= softwaretextil-quality
-QUALITY_COMPOSE = $(COMPOSE) -p "$(QUALITY_PROJECT)" -f compose.quality.yml
+QUALITY_DB := .local/$(QUALITY_PROJECT)
 export DB_NAME ?= software_textil_quality
-export DB_USER ?= postgres
-export DB_PASSWORD ?= postgres
-export DB_HOST ?= 127.0.0.1
-export DB_PORT ?= 55432
+export DB_USER ?= $(shell id -un)
+export DB_PASSWORD ?=
+export DB_HOST ?= $(shell cat "$(QUALITY_DB)/socket" 2>/dev/null)
+export DB_PORT ?= 5432
 
-# Dos clones conservan bases y credenciales independientes, aunque se llamen igual.
-DEMO_ID := $(shell printf '%s\n' "$(CURDIR)" | cksum | cut -d ' ' -f 1)
-DEMO_PROJECT ?= softwaretextil-demo-$(DEMO_ID)
+# Cada clon conserva sus bases bajo .local/ y usa sockets privados.
+DEMO_PROJECT ?= softwaretextil-demo
 DEMO_PORT ?= 8083
-DEMO_ENV = .env.demo-$(DEMO_PROJECT)
-# El despliegue no usa la base de pruebas, el .env del desarrollador ni la imagen latest.
-DEMO_COMPOSE = env -u DB_PASSWORD -u DJANGO_SECRET_KEY \
-	DB_NAME=software_textil DB_USER=postgres DB_PORT=0 WEB_PORT="$(DEMO_PORT)" \
-	DJANGO_LOCAL_HTTP=1 ALLOWED_HOSTS=localhost,127.0.0.1 CSRF_TRUSTED_ORIGINS= \
-	SOFTWARETEXTIL_IMAGE="softwaretextil:$(DEMO_PROJECT)" \
-	$(COMPOSE) --env-file "$(or $(wildcard $(DEMO_ENV)),/dev/null)" \
-		-p "$(DEMO_PROJECT)" -f docker-compose.yml
-DEMO_ENDPOINT = $(DEMO_COMPOSE) port web 8000
-SHOW_DEMO_URLS = endpoint=$$($(DEMO_ENDPOINT)); \
-	printf 'SPA:     http://%s/\nSwagger: http://%s/api/docs/\n' "$$endpoint" "$$endpoint"
+DEMO_STATE := .local/$(DEMO_PROJECT)
+DEMO_DB := $(DEMO_STATE)/postgres
+DEMO_ENV = DB_NAME=software_textil_demo DB_USER="$$(id -un)" DB_PASSWORD= DB_PORT=5432 \
+	DB_HOST="$$($(POSTGRES) socket "$(DEMO_DB)")"
 
-.PHONY: help prerequisites python-ready node-ready compose-ready deps python-deps frontend-deps \
-	run demo stop status logs demo-url demo-config demo-env demo-up \
+.PHONY: help prerequisites python-ready node-ready deps python-deps frontend-deps \
+	run demo stop status logs demo-url demo-config demo-up \
 	db-up db-down db-ready frontend-check frontend frontend-build check lint django-check \
 	openapi test quality reportes frontend-reportes static collect-static invalidate-release \
 	package release-zip verify-release release-verify build clean
@@ -63,39 +55,32 @@ node-ready:
 		{ echo "Error: instala Node.js $(shell cat .node-version) y npm." >&2; exit 1; }
 	@node -e 'const [major, minor] = process.versions.node.split(".").map(Number); const compatible = (major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22; if (!compatible) { console.error("Error: Vite requiere Node ^20.19.0 o >=22.12.0; versión actual: " + process.version); process.exit(1); }'
 
-compose-ready:
-	@$(COMPOSE) version >/dev/null || { echo "Error: instala Docker con Docker Compose v2 o posterior." >&2; exit 1; }
-	@$(DOCKER) info >/dev/null || { echo "Error: inicia Docker y comprueba el acceso al daemon." >&2; exit 1; }
-
 deps: prerequisites python-deps frontend-deps ## Instala dependencias bloqueadas de Python y frontend.
 
 python-deps: python-ready
 	uv sync --locked
 
 frontend-deps: node-ready
-	$(NPM) ci
+	$(NPM) ci --ignore-scripts
 
 run: demo-up demo-url ## Inicia la aplicación local y conserva sus datos.
 
 demo: demo-up ## Inicia la aplicación, restablece los datos demo y muestra las URLs.
-	$(DEMO_COMPOSE) exec -T web python manage.py sembrar_demo
-	@$(SHOW_DEMO_URLS)
+	$(DEMO_ENV) $(APP) seed . "$(DEMO_STATE)"
+	@$(APP) url . "$(DEMO_STATE)"
 
-stop: demo-config compose-ready ## Detiene el entorno local y conserva sus volúmenes.
-	@if [ -f "$(DEMO_ENV)" ]; then \
-		$(DEMO_COMPOSE) down; \
-	else \
-		echo "No hay un entorno local inicializado para $(DEMO_PROJECT)."; \
-	fi
+stop: demo-config ## Detiene el entorno local y conserva sus datos.
+	$(APP) stop . "$(DEMO_STATE)"
+	$(POSTGRES) stop "$(DEMO_DB)"
 
-status: demo-config compose-ready ## Muestra los servicios del entorno local.
-	$(DEMO_COMPOSE) ps
+status: demo-config ## Muestra el estado de la demo local.
+	@$(APP) status . "$(DEMO_STATE)"
 
-logs: demo-config compose-ready ## Muestra las últimas líneas de Gunicorn y PostgreSQL.
-	$(DEMO_COMPOSE) logs --tail=80 web db
+logs: demo-config ## Muestra las últimas líneas de Gunicorn y PostgreSQL.
+	tail -n 80 "$(DEMO_STATE)/gunicorn.log" "$(DEMO_DB)/postgresql.log"
 
-demo-url: demo-config compose-ready ## Muestra las URLs del entorno local activo.
-	@$(SHOW_DEMO_URLS)
+demo-url: demo-config ## Muestra las URLs del entorno local activo.
+	@$(APP) url . "$(DEMO_STATE)"
 
 demo-config:
 	@[[ "$(DEMO_PROJECT)" =~ ^[a-z0-9][a-z0-9_-]*$$ ]] || \
@@ -106,50 +91,21 @@ demo-config:
 		[[ "$$port" =~ ^[0-9]{1,5}$$ ]] && (( 10#$$port <= 65535 )) || \
 		{ echo "Error: DEMO_PORT debe estar entre 0 y 65535 (0 elige un puerto libre)." >&2; exit 1; }
 
-demo-env: demo-config compose-ready
-	@if [ ! -f "$(DEMO_ENV)" ]; then \
-		containers=$$($(DOCKER) ps -aq --filter "label=com.docker.compose.project=$(DEMO_PROJECT)"); \
-		if [ -n "$$containers" ] || \
-			$(DOCKER) volume inspect "$(DEMO_PROJECT)_datos_postgres" >/dev/null 2>&1; then \
-			echo "Error: el proyecto Docker ya existe. Recupera $(DEMO_ENV) o elige otro DEMO_PROJECT." >&2; \
-			exit 1; \
-		fi; \
-		command -v openssl >/dev/null || { echo "Error: instala OpenSSL para generar las claves locales." >&2; exit 1; }; \
-		umask 077; \
-		tmp=$$(mktemp "$(DEMO_ENV).XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
-		password=$$(openssl rand -hex 24); secret=$$(openssl rand -hex 32); \
-		printf 'DB_PASSWORD=%s\nDJANGO_SECRET_KEY=%s\n' "$$password" "$$secret" > "$$tmp"; \
-		ln "$$tmp" "$(DEMO_ENV)" || test -s "$(DEMO_ENV)"; \
-	fi
-
-demo-up: demo-env
-	@command -v curl >/dev/null || { echo "Error: instala curl para comprobar la SPA." >&2; exit 1; }
-	@if ! $(DEMO_COMPOSE) up -d --build --wait --wait-timeout 90 web; then \
-		echo "No se pudo arrancar Compose. Si $(DEMO_PORT) está ocupado, reintenta con DEMO_PORT=0." >&2; \
-		$(DEMO_COMPOSE) logs --tail=40 web db >&2 || true; exit 1; \
-	fi
-	@endpoint=$$($(DEMO_ENDPOINT)); \
-		for path in / /static/zuren/assets/app.js /api/docs/; do \
-			url="http://$$endpoint$$path"; \
-			if ! code=$$(curl --silent --fail --output /dev/null --write-out '%{http_code}' \
-				--retry 15 --retry-all-errors --retry-delay 2 --connect-timeout 2 --max-time 5 "$$url") \
-				|| [[ "$$code" != 200 ]]; then \
-				echo "Error: $$url no respondió HTTP 200 (código: $${code:-sin respuesta})." >&2; \
-				$(DEMO_COMPOSE) logs --tail=30 web >&2 || true; \
-				exit 1; \
-			fi; \
-		done
+demo-up: demo-config python-deps frontend-build collect-static
+	$(APP) stop . "$(DEMO_STATE)"
+	$(POSTGRES) start "$(DEMO_DB)" software_textil_demo
+	$(DEMO_ENV) $(APP) start . "$(DEMO_STATE)" "$(DEMO_PORT)"
 
 db-ready: python-ready ## Comprueba la conexión PostgreSQL usada por las pruebas.
 	@DJANGO_SETTINGS_MODULE=$(DEV_SETTINGS) PGCONNECT_TIMEOUT=5 $(PYTHON) -c \
 		'from django.db import connection; connection.ensure_connection(); print("PostgreSQL disponible para pruebas.")' \
 		|| { echo "Error: PostgreSQL no responde. Ejecuta make db-up o configura las variables DB_* de tu servidor de pruebas." >&2; exit 1; }
 
-db-up: compose-ready ## Levanta la base aislada para calidad y pruebas.
-	$(QUALITY_COMPOSE) up -d --wait db
+db-up: ## Levanta la base aislada para calidad y pruebas.
+	$(POSTGRES) start "$(QUALITY_DB)" "$(DB_NAME)"
 
-db-down: compose-ready ## Detiene la base aislada para calidad y pruebas.
-	$(QUALITY_COMPOSE) down
+db-down: ## Detiene la base aislada para calidad y pruebas.
+	$(POSTGRES) stop "$(QUALITY_DB)"
 
 frontend-check: frontend-deps ## Ejecuta pruebas y lint del frontend.
 	$(NPM) test

@@ -1,5 +1,8 @@
 # Evidencia de evaluación — SoftwareTextil
 
+Este registro conserva resultados del pipeline anterior. Para configurar y
+evaluar las 11 etapas actuales, consulta el [README](../../README.md#cicd).
+
 El [PR #234](https://github.com/javierRock/SoftwareTextil/pull/234) reúne el
 SHA de evaluación y las comprobaciones públicas. Los enlaces de Jenkins y
 SonarQube funcionan desde el equipo que ejecutó las pruebas.
