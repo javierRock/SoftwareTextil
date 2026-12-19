@@ -166,9 +166,10 @@ el numero de consultas no crece con la cantidad de prendas.
 
 ## 1.4. Puesta En Marcha
 
+Prepara primero una [base de desarrollo en PostgreSQL](../README.md#backend-y-base-de-datos).
+
 ```bash
-cp .env.example .env            # ajustar credenciales si hace falta
-docker compose up -d            # PostgreSQL 16
+cp .env.example .env            # ajustar las credenciales de PostgreSQL
 uv run python manage.py migrate
 uv run python manage.py crear_admin --nombre "Admin" --email admin@textil.pe --username admin
 ```

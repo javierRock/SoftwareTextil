@@ -70,12 +70,6 @@ flowchart TD
 ## Comando que reproduce el flujo técnico
 
 ```bash
-DB_NAME=software_textil_quality DB_PORT=55432 \
-  docker compose -p softwaretextil-quality -f compose.quality.yml up -d --wait db
-
-DB_NAME=software_textil_quality DB_PORT=55432 DB_HOST=127.0.0.1 \
-  uv run pytest tests/pagos \
-  --cov=apps/ventas/pagos --cov-branch \
-  --cov-report=xml:build/reports/coverage-quality.xml \
-  --junitxml=build/reports/pytest-quality-full.xml
+make quality
+make db-down
 ```

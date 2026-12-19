@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import shutil
@@ -57,7 +58,7 @@ def _validate_required_files(names: set[str]) -> None:
         raise ValueError(f"Faltan entradas obligatorias: {missing_list}")
 
 
-def verify_release() -> Path:
+def verify_release(destination: Path | None = None) -> Path:
     config = load_config()
     archive = config.archive
     checksum_path = Path(f"{archive}.sha256")
@@ -65,7 +66,13 @@ def verify_release() -> Path:
         raise FileNotFoundError("No se encontraron el ZIP y su checksum")
     _verify_checksum(archive, checksum_path)
 
-    extraction_root = Path(tempfile.mkdtemp(prefix="software-textil-release-"))
+    if destination is None:
+        extraction_root = Path(tempfile.mkdtemp(prefix="software-textil-release-"))
+    else:
+        extraction_root = destination.resolve()
+        extraction_root.mkdir(parents=True, exist_ok=True)
+        if any(extraction_root.iterdir()):
+            raise ValueError(f"El destino debe estar vacío: {extraction_root}")
     with zipfile.ZipFile(archive) as package:
         names = set(package.namelist())
         for name in names:
@@ -108,8 +115,13 @@ def verify_release() -> Path:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--destination", type=Path, help="Directorio vacío de extracción"
+    )
+    args = parser.parse_args()
     try:
-        extraction_root = verify_release()
+        extraction_root = verify_release(args.destination)
     except (
         KeyError,
         OSError,

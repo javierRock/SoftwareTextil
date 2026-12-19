@@ -2,8 +2,8 @@
 
 Compartir motor con produccion es lo que permite que las restricciones del
 esquema (CHECK, indices parciales y unicidad sobre `Lower(...)`) se validen en
-las pruebas y no recien al desplegar. El contenedor se levanta con
-`docker compose up -d`.
+las pruebas y no recien al desplegar. `make db-up` inicia PostgreSQL de
+pruebas en un socket local.
 """
 
 from config.settings.base import (  # noqa: F401

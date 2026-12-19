@@ -1,11 +1,21 @@
 """Pruebas acotadas del contrato de empaquetado."""
 
 import hashlib
+import json
+import sys
+import zipfile
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
-from scripts.package_release import _safe_relative_path, load_config
+from scripts import verify_release
+from scripts.package_release import (
+    MANIFEST_NAME,
+    ReleaseConfig,
+    _safe_relative_path,
+    load_config,
+)
 from scripts.verify_release import (
     REQUIRED_ARCHIVE_FILES,
     _validate_member,
@@ -60,3 +70,45 @@ def test_checksum_detecta_un_artefacto_modificado(tmp_path: Path) -> None:
 def test_verificacion_rechaza_recurso_frontend_faltante(asset: str) -> None:
     with pytest.raises(ValueError, match="Faltan entradas obligatorias"):
         _validate_required_files(REQUIRED_ARCHIVE_FILES - {asset})
+
+
+@pytest.fixture
+def release(tmp_path, monkeypatch):
+    config = ReleaseConfig("software-textil", "1.0.0", tmp_path, ())
+    files = REQUIRED_ARCHIVE_FILES - {MANIFEST_NAME}
+    with zipfile.ZipFile(config.archive, "w") as archive:
+        for name in files:
+            archive.writestr(
+                name, "/static/zuren/assets/app.js /static/zuren/assets/app.css"
+            )
+        archive.writestr(MANIFEST_NAME, json.dumps({"files": sorted(files)}))
+    checksum = hashlib.sha256(config.archive.read_bytes()).hexdigest()
+    (tmp_path / f"{config.archive.name}.sha256").write_text(
+        f"{checksum}  {config.archive.name}\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(verify_release, "load_config", lambda: config)
+    return tmp_path / "staging"
+
+
+def test_cli_extrae_el_zip_en_el_directorio_de_staging(release, monkeypatch):
+    monkeypatch.setattr(verify_release.shutil, "which", lambda name: f"/usr/bin/{name}")
+    run = Mock()
+    monkeypatch.setattr(verify_release.subprocess, "run", run)
+    monkeypatch.setattr(sys, "argv", ["verify_release", "--destination", str(release)])
+
+    verify_release.main()
+
+    assert (release / MANIFEST_NAME).is_file()
+    assert (release / "build/staticfiles/zuren/assets/app.js").is_file()
+    assert [call.kwargs["cwd"] for call in run.call_args_list] == [release, release]
+
+
+def test_verificacion_no_sobrescribe_un_destino_con_archivos(release):
+    release.mkdir()
+    manifest = release / MANIFEST_NAME
+    manifest.write_text("versión anterior", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="El destino debe estar vacío"):
+        verify_release.verify_release(release)
+
+    assert manifest.read_text(encoding="utf-8") == "versión anterior"
